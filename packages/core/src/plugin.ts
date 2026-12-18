@@ -112,6 +112,10 @@ export const labkitPlugin =
             ...(config.admin?.components?.afterLogin ?? []),
             ...(googleLoginActive ? ['@labkit/core/client#GoogleLoginButton'] : []),
           ],
+          providers: [
+            ...(config.admin?.components?.providers ?? []),
+            '@labkit/core/client#ShrinkLargePhotos',
+          ],
           // The setup link, until the wizard is done.
           beforeDashboard: [
             '@labkit/core/rsc#DashboardSetup',

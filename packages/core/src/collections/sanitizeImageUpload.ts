@@ -3,8 +3,7 @@ import { APIError, type CollectionBeforeOperationHook } from 'payload'
 import sharp from 'sharp'
 
 import { checkPermission } from '../utilities/checkPermission'
-
-const MAX_DIMENSION = 2560
+import { MAX_IMAGE_DIMENSION } from './imageLimits'
 
 /**
  * Replaces an uploaded image with an upright WebP of at most 2560px and no metadata,
@@ -36,8 +35,8 @@ export const sanitizeImageUpload: CollectionBeforeOperationHook = async ({
   const { data, info } = await image
     .rotate()
     .resize({
-      width: MAX_DIMENSION,
-      height: MAX_DIMENSION,
+      width: MAX_IMAGE_DIMENSION,
+      height: MAX_IMAGE_DIMENSION,
       fit: 'inside',
       withoutEnlargement: true,
     })

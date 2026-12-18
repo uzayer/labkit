@@ -62,7 +62,7 @@ export const createMedia = ({
   admin: {
     group: 'Library',
     description:
-      'Images and PDFs up to 4.5 MB. Larger files fail to upload, so shrink big photos first (2560px on the long side is plenty). Location and camera data is removed from images.',
+      'Images and PDFs. Large photos are made smaller for you. Other files must be under 4.5 MB. Location and camera data is removed from images.',
   },
   access: {
     create: hasPermission('canManageContent'),
