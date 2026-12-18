@@ -1,5 +1,7 @@
 import type { GlobalConfig } from 'payload'
 
+import { hasPermission } from '../../utilities/checkPermission'
+import { HISTORY_LIMIT } from '../../collections/history'
 import { webAddress } from '../../fields/validate'
 import { revalidateLabInfo } from './hooks/revalidateLabInfo'
 
@@ -17,6 +19,7 @@ export const LabInfo: GlobalConfig = {
   },
   access: {
     read: () => true,
+    readVersions: hasPermission('canManageContent'),
   },
   fields: [
     {
@@ -284,6 +287,6 @@ export const LabInfo: GlobalConfig = {
   hooks: {
     afterChange: [revalidateLabInfo],
   },
-  versions: false,
+  versions: { drafts: false, max: HISTORY_LIMIT },
   authorship: false,
 }

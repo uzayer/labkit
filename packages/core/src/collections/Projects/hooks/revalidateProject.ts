@@ -1,9 +1,8 @@
 import type { CollectionAfterChangeHook } from 'payload'
 
-import { revalidateTag } from 'next/cache'
-
 import type { Project } from '../../../types'
 import { CACHE_TAGS } from '../../../utilities/cacheTags'
+import { expireTag } from '../../../utilities/expireTag'
 
 /**
  * Revalidates by tag only: which routes show a Project is the site's business,
@@ -24,10 +23,10 @@ export const revalidateProject: CollectionAfterChangeHook<Project> = ({
   }
 
   payload.logger.info(`Revalidating project ${doc.slug}`)
-  revalidateTag(CACHE_TAGS.projects, 'max')
-  if (doc.slug) revalidateTag(CACHE_TAGS.project(doc.slug), 'max')
+  expireTag(CACHE_TAGS.projects)
+  if (doc.slug) expireTag(CACHE_TAGS.project(doc.slug))
   if (previousDoc?.slug && previousDoc.slug !== doc.slug) {
-    revalidateTag(CACHE_TAGS.project(previousDoc.slug), 'max')
+    expireTag(CACHE_TAGS.project(previousDoc.slug))
   }
 
   return doc

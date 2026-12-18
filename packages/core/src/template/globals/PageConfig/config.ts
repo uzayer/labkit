@@ -1,3 +1,4 @@
+import { hasPermission } from '../../../utilities/checkPermission'
 import { GlobalConfig } from 'payload'
 import { isAdmin, isAdminHidden } from '../../../access'
 import { revalidatePageConfig } from './hooks/revalidatePageConfig'
@@ -10,6 +11,7 @@ export const PageConfig: GlobalConfig = {
   },
   access: {
     read: () => true,
+    readVersions: hasPermission('canManageContent'),
     update: isAdmin,
   },
   hooks: {

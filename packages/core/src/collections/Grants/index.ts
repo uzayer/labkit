@@ -1,7 +1,10 @@
 import type { CollectionConfig } from 'payload'
 
 import { anyone } from '../../access/anyone'
+import { selectDatePrecision } from '../../hooks/selectDatePrecision'
+import { keepHistory } from '../history'
 import { listTabs } from '../../admin/tabs'
+import { datePrecisionField, preciseDateAdmin } from '../../fields/datePrecision'
 import { personRow, personRowLabel } from '../../fields/person'
 import { provenanceFields } from '../../fields/provenance'
 import { relatedField } from '../../fields/related'
@@ -33,6 +36,7 @@ const Grants: CollectionConfig = {
     create: hasPermission('canManageContent'),
     delete: hasPermission('canManageContent'),
     read: anyone,
+    readVersions: hasPermission('canManageContent'),
     update: hasPermission('canManageContent'),
   },
   defaultSort: '-startDate',
@@ -85,8 +89,10 @@ const Grants: CollectionConfig = {
     {
       type: 'row',
       fields: [
-        { name: 'startDate', label: 'Started', type: 'date', admin: { width: '50%' } },
-        { name: 'endDate', label: 'Ended', type: 'date', admin: { width: '50%' } },
+        { name: 'startDate', label: 'Started', type: 'date', admin: preciseDateAdmin('35%') },
+        { name: 'endDate', label: 'Ended', type: 'date', admin: preciseDateAdmin('35%') },
+        // Funders usually state years. Their dates are stored as 1 January.
+        datePrecisionField('year', { width: '30%' }),
       ],
     },
     {
@@ -192,10 +198,11 @@ const Grants: CollectionConfig = {
     provenanceFields(),
   ],
   hooks: {
+    beforeOperation: [selectDatePrecision],
     beforeChange: [populateLabel('funder', 'funderLabel', 'organizations')],
     afterChange: [revalidateGrant],
   },
-  versions: false,
+  versions: keepHistory,
   authorship: false,
 }
 

@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { anyone } from '../../access/anyone'
+import { keepHistory } from '../history'
 import { hasPermission } from '../../utilities/checkPermission'
 import { slugField } from '../../fields/slug'
 import { relatedField } from '../../fields/related'
@@ -12,6 +13,7 @@ const ResearchThemes: CollectionConfig = {
     create: hasPermission('canManageContent'),
     delete: hasPermission('canManageContent'),
     read: anyone,
+    readVersions: hasPermission('canManageContent'),
     update: hasPermission('canManageContent'),
   },
   admin: {
@@ -61,7 +63,7 @@ const ResearchThemes: CollectionConfig = {
     }),
     relatedField({ name: 'grants', collection: 'grants', on: 'themes', columns: ['title'] }),
   ],
-  versions: false,
+  versions: keepHistory,
   authorship: false,
 }
 

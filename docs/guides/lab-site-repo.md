@@ -28,6 +28,16 @@ import { labkitDb, labkitMediaStorage, labkitPlugin } from '@labkit/core'
 
 What's shared is data, loaders and primitives. LabKit's default site (`src/app/(frontend)/(site)/`, `src/components/site/`, `src/lib/site/`, `src/plugins/revalidateSite.ts`) is not imported: a new Lab copies it into its own repo and changes it freely.
 
+## Hiding fields a Lab doesn't use
+
+Every Lab has the same schema, so a Lab's site may ignore some of it. Name those fields in its `payload.config.ts` and they leave the admin. Their data, the API and imports are untouched.
+
+```ts
+labkitPlugin({ hiddenFields: { publications: ['license', 'authors.isCoFirst'] } })
+```
+
+A path that doesn't exist stops the build.
+
 ## Why a submodule
 
 - **The Lab decides when to update.** Merging to LabKit's main changes nothing on a Lab's site until someone moves the pointer, so a bad LabKit commit can't break a live site on its own.

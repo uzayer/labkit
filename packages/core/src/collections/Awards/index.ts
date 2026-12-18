@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { anyone } from '../../access/anyone'
+import { keepHistory } from '../history'
 import { listTabs } from '../../admin/tabs'
 import { personRow, personRowLabel } from '../../fields/person'
 import { provenanceFields } from '../../fields/provenance'
@@ -25,6 +26,7 @@ const Awards: CollectionConfig = {
     create: hasPermission('canManageContent'),
     delete: hasPermission('canManageContent'),
     read: anyone,
+    readVersions: hasPermission('canManageContent'),
     update: hasPermission('canManageContent'),
   },
   defaultSort: ['-year', 'title'],
@@ -152,7 +154,7 @@ const Awards: CollectionConfig = {
   hooks: {
     beforeChange: [populateLabel('organization', 'organizationLabel', 'organizations')],
   },
-  versions: false,
+  versions: keepHistory,
   authorship: false,
 }
 

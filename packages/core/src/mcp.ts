@@ -14,10 +14,13 @@ type CollectionTools = NonNullable<NonNullable<McpOptions['collections']>['publi
 type ToolAccess = Extract<NonNullable<CollectionTools>['find'], object>['access']
 
 /** What a Lab member can add to and edit by talking to Claude. */
-const EDITABLE = ['publications', 'team', 'news', 'projects', 'awards']
+const EDITABLE = ['publications', 'team', 'news', 'projects', 'awards', 'grants', 'research-themes']
+
+/** The site's own words: home page, About and Join Us. */
+const EDITABLE_GLOBAL = 'lab-info'
 
 /** Records an editable one refers to by ID: Claude can look them up, not change them. */
-const LOOKUP = ['venues', 'organizations', 'research-themes', 'media']
+const LOOKUP = ['venues', 'organizations', 'media']
 
 /**
  * Every tool the MCP plugin would otherwise give each collection and global. It exposes
@@ -71,7 +74,10 @@ const collectionTools = (slug: string): CollectionTools => {
       count: { access: allow('read') },
       create: { access: allow('create') },
       find: { access: allow('read') },
+      // "Undo that": find the version before, and put it back.
+      findVersions: { access: allow('update') },
       getCollectionSchema: { access: allow('update') },
+      restoreVersion: { access: allow('update') },
       update: { access: allow('update') },
     }
   }
@@ -91,7 +97,22 @@ export const applyMcp = async (config: Config): Promise<Config> => {
       (config.collections ?? []).map(({ slug }) => [slug, { tools: collectionTools(slug) }]),
     ),
     globals: Object.fromEntries(
-      (config.globals ?? []).map(({ slug }) => [slug, { tools: NO_GLOBAL_TOOLS }]),
+      (config.globals ?? []).map(({ slug }) => [
+        slug,
+        {
+          tools:
+            slug === EDITABLE_GLOBAL
+              ? {
+                  ...NO_GLOBAL_TOOLS,
+                  find: true,
+                  findGlobalVersions: true,
+                  getGlobalSchema: true,
+                  restoreGlobalVersion: true,
+                  update: true,
+                }
+              : NO_GLOBAL_TOOLS,
+        },
+      ]),
     ),
     // The sign-in addresses come from here, not from each request's Host header.
     oauth: { type: 'builtin', resource: `${serverUrl}/api/mcp` },

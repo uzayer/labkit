@@ -1,6 +1,7 @@
 import type { CollectionConfig, Where } from 'payload'
 
 import { anyone } from '../../access/anyone'
+import { keepHistory } from '../history'
 import { listTabs } from '../../admin/tabs'
 import { slugField } from '../../fields/slug'
 import { relatedField } from '../../fields/related'
@@ -34,6 +35,7 @@ const Team: CollectionConfig = {
     create: hasPermission('canManageContent'),
     delete: hasPermission('canManageContent'),
     read: anyone,
+    readVersions: hasPermission('canManageContent'),
     update: hasPermission('canManageContent'),
   },
   defaultSort: ['-displayInWebsite', 'name'],
@@ -298,7 +300,7 @@ const Team: CollectionConfig = {
     beforeChange: [populateFullName, clearEmptyIds, clearAlumniRole],
     afterRead: [populateRoleLabel],
   },
-  versions: false,
+  versions: keepHistory,
   authorship: false,
 }
 

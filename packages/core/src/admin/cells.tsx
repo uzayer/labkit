@@ -17,7 +17,7 @@ export const FeaturedCell = ({ cellData }: DefaultCellComponentProps) =>
     </Pill>
   ) : null
 
-/** Prints only as much of a date as was recorded. The other columns must include `datePrecision`. */
+/** Prints only as much of a date as was recorded. Its collection needs `selectDatePrecision`. */
 export function PreciseDateCell({ cellData, rowData }: DefaultCellComponentProps) {
   if (!cellData) return null
   const precision = rowData?.datePrecision

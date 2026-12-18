@@ -1,6 +1,8 @@
 import type { CollectionConfig } from 'payload'
 
 import { anyone } from '../../access/anyone'
+import { selectDatePrecision } from '../../hooks/selectDatePrecision'
+import { keepHistory } from '../history'
 import { hasPermission } from '../../utilities/checkPermission'
 import { slugField } from '../../fields/slug'
 import { provenanceFields } from '../../fields/provenance'
@@ -26,6 +28,7 @@ const News: CollectionConfig = {
     create: hasPermission('canManageContent'),
     delete: hasPermission('canManageContent'),
     read: anyone,
+    readVersions: hasPermission('canManageContent'),
     update: hasPermission('canManageContent'),
   },
   admin: {
@@ -101,7 +104,8 @@ const News: CollectionConfig = {
     },
     provenanceFields(),
   ],
-  versions: false,
+  hooks: { beforeOperation: [selectDatePrecision] },
+  versions: keepHistory,
   authorship: false,
 }
 
