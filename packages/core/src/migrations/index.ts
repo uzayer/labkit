@@ -5,6 +5,8 @@ import * as migration_20261030_195918_sizes_to_variants from './20261030_195918_
 import * as migration_20261030_200150_payload_v4 from './20261030_200150_payload_v4'
 import * as migration_20261104_145319_features_and_lab_content from './20261104_145319_features_and_lab_content'
 import * as migration_20261104_154345_schema_batch from './20261104_154345_schema_batch'
+import * as migration_20261218_121624_row_ids from './20261218_121624_row_ids'
+import * as migration_20261218_121626_sessions_and_media_originals from './20261218_121626_sessions_and_media_originals'
 
 export const migrations = [
   {
@@ -41,5 +43,15 @@ export const migrations = [
     up: migration_20261104_154345_schema_batch.up,
     down: migration_20261104_154345_schema_batch.down,
     name: '20261104_154345_schema_batch',
+  },
+  {
+    up: migration_20261218_121624_row_ids.up,
+    down: migration_20261218_121624_row_ids.down,
+    name: '20261218_121624_row_ids',
+  },
+  {
+    up: migration_20261218_121626_sessions_and_media_originals.up,
+    down: migration_20261218_121626_sessions_and_media_originals.down,
+    name: '20261218_121626_sessions_and_media_originals',
   },
 ]
