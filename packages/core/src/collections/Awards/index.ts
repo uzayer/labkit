@@ -3,6 +3,15 @@ import type { CollectionConfig } from 'payload'
 import { anyone } from '../../access/anyone'
 import { keepHistory } from '../history'
 import { listTabs } from '../../admin/tabs'
+import {
+  asChoices,
+  asNameOrRecord,
+  asPeople,
+  asTitle,
+  drawnElsewhere,
+  fold,
+  titleInput,
+} from '../../fields/form'
 import { personRow, personRowLabel } from '../../fields/person'
 import { provenanceFields } from '../../fields/provenance'
 import { quickStartField } from '../../fields/quickStart'
@@ -36,7 +45,7 @@ const Awards: CollectionConfig = {
       beforeListTable: listTabs([
         { label: 'All' },
         { label: 'Won by the lab', where: [{ scope: { equals: 'lab' } }] },
-        { label: 'Won by one person', where: [{ scope: { equals: 'personal' } }] },
+        { label: 'Won by people in it', where: [{ scope: { equals: 'personal' } }] },
         { label: 'On the home page', where: [{ featured: { equals: true } }] },
       ]),
     },
@@ -48,47 +57,21 @@ const Awards: CollectionConfig = {
   fields: [
     quickStartField('StartAward'),
     {
-      name: 'title',
-      type: 'text',
-      required: true,
-      admin: { placeholder: 'Best Paper Award' },
-    },
-    {
       type: 'row',
       fields: [
+        {
+          name: 'title',
+          type: 'text',
+          required: true,
+          admin: { ...asTitle, placeholder: 'Best Paper Award', width: '80%' },
+        },
         {
           name: 'year',
           type: 'number',
           required: true,
           index: true,
           validate: year({ required: true }),
-          admin: { width: '25%' },
-        },
-        {
-          name: 'endYear',
-          label: 'Last year',
-          type: 'number',
-          validate: year(),
-          admin: { description: 'If it ran for several.', width: '25%' },
-        },
-        {
-          name: 'category',
-          type: 'select',
-          options: [
-            { label: 'Best Paper', value: 'best-paper' },
-            { label: 'Honorable Mention', value: 'honorable-mention' },
-            { label: 'Best Presentation', value: 'best-presentation' },
-            { label: 'Best Demo', value: 'best-demo' },
-            { label: 'Best Poster', value: 'best-poster' },
-            { label: 'Impact', value: 'impact' },
-            { label: 'Research Grant', value: 'research-grant' },
-            { label: 'Scholarship', value: 'scholarship' },
-            { label: 'Recognition', value: 'recognition' },
-            { label: 'Fellowship', value: 'fellowship' },
-            { label: 'Competition', value: 'competition' },
-            { label: 'Other', value: 'other' },
-          ],
-          admin: { width: '50%' },
+          admin: { className: titleInput?.className, width: '20%' },
         },
       ],
     },
@@ -99,48 +82,83 @@ const Awards: CollectionConfig = {
       defaultValue: 'lab',
       options: [
         { label: 'The lab', value: 'lab' },
-        { label: 'One person', value: 'personal' },
+        { label: 'People in it', value: 'personal' },
       ],
+      admin: { components: asChoices },
     },
     {
       name: 'recipients',
       type: 'array',
       labels: { singular: 'Person', plural: 'People' },
       admin: {
-        components: { Cell: peopleCell, RowLabel: personRowLabel('customRecipient') },
+        components: {
+          ...asPeople({ custom: 'customRecipient', more: 'Affiliations' }),
+          Cell: peopleCell,
+          RowLabel: personRowLabel('customRecipient'),
+        },
         initCollapsed: true,
       },
       fields: [personRow('customRecipient')],
     },
     {
-      type: 'row',
-      fields: [
-        {
-          name: 'organization',
-          label: 'Given by',
-          type: 'relationship',
-          relationTo: 'organizations',
-          admin: { width: '50%' },
-        },
-        {
-          name: 'organizationLabel',
-          label: 'Given by (name)',
-          type: 'text',
-          admin: {
-            description: 'Filled in from the organization, or type it yourself.',
-            placeholder: 'ACM CHI',
-            width: '50%',
-          },
-        },
-      ],
+      name: 'organization',
+      label: 'Given by',
+      type: 'relationship',
+      relationTo: 'organizations',
+      admin: {
+        components: asNameOrRecord({
+          nameField: 'organizationLabel',
+          placeholder: 'ACM CHI',
+          plural: 'Organizations',
+        }),
+      },
     },
     {
-      name: 'url',
-      label: 'Link',
+      name: 'organizationLabel',
+      label: 'Given by',
       type: 'text',
-      validate: webAddress(),
-      admin: { description: 'The announcement.', placeholder: 'https://' },
+      admin: { components: drawnElsewhere },
     },
+    {
+      name: 'category',
+      type: 'select',
+      options: [
+        { label: 'Best Paper', value: 'best-paper' },
+        { label: 'Honorable Mention', value: 'honorable-mention' },
+        { label: 'Best Presentation', value: 'best-presentation' },
+        { label: 'Best Demo', value: 'best-demo' },
+        { label: 'Best Poster', value: 'best-poster' },
+        { label: 'Impact', value: 'impact' },
+        { label: 'Research Grant', value: 'research-grant' },
+        { label: 'Scholarship', value: 'scholarship' },
+        { label: 'Recognition', value: 'recognition' },
+        { label: 'Fellowship', value: 'fellowship' },
+        { label: 'Competition', value: 'competition' },
+        { label: 'Other', value: 'other' },
+      ],
+      admin: { components: asChoices },
+    },
+    fold('Last year and link', [
+      {
+        type: 'row',
+        fields: [
+          {
+            name: 'endYear',
+            label: 'Last year',
+            type: 'number',
+            validate: year(),
+            admin: { description: 'If it ran for several.', width: '30%' },
+          },
+          {
+            name: 'url',
+            label: 'Link',
+            type: 'text',
+            validate: webAddress(),
+            admin: { description: 'The announcement.', placeholder: 'https://', width: '70%' },
+          },
+        ],
+      },
+    ]),
 
     // SIDEBAR FIELDS
     featuredField(),

@@ -12,6 +12,27 @@ const empty = (value: unknown) =>
 
 const list = new Intl.ListFormat('en', { type: 'conjunction' })
 
+/** Washes over what was just filled in, so the eye finds it below the box that did it. */
+const point = (paths: string[]) =>
+  // After React has drawn the new values.
+  requestAnimationFrame(() => {
+    const [from, to] = ['--color-bg-selected', '--color-bg'].map((token) =>
+      getComputedStyle(document.documentElement).getPropertyValue(token),
+    )
+    for (const path of paths) {
+      document
+        .getElementById(`field-${path.replace(/\./g, '__')}`)
+        ?.closest('.field-type')
+        ?.querySelectorAll('.form-input, .rs__control, .labkit-person')
+        .forEach((box) =>
+          box.animate([{ backgroundColor: from }, { backgroundColor: to }], {
+            duration: 1200,
+            easing: 'ease-out',
+          }),
+        )
+    }
+  })
+
 /**
  * Fills the open form without saving it. A field someone has filled in is left alone; one
  * this box filled, and nobody has changed since, follows the next answer.
@@ -68,6 +89,7 @@ export function useFillForm() {
    */
   const fill = (values: Record<string, unknown>, initial: Record<string, unknown> = {}) => {
     const done: string[] = []
+    const filledIn: string[] = []
     const kept: string[] = []
 
     for (const [path, value] of Object.entries(values)) {
@@ -98,16 +120,18 @@ export function useFillForm() {
       if (empty(value)) filled.current.delete(path)
       else {
         filled.current.set(path, value)
+        filledIn.push(path)
         if (!(path in initial)) done.push(labelOf(path))
       }
     }
 
     if (done.length) setModified(true)
+    point(filledIn)
     return [
       done.length
-        ? `Filled in ${list.format(done)}. Check what it says, then save.`
+        ? `Filled in ${list.format(new Set(done))}. Check what it says, then save.`
         : !kept.length && 'There was nothing to fill in.',
-      kept.length && `Left as you had it: ${list.format(kept)}.`,
+      kept.length && `Left as you had it: ${list.format(new Set(kept))}.`,
     ]
       .filter(Boolean)
       .join(' ')

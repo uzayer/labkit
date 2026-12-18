@@ -29,7 +29,7 @@ const SHOWN = 3
 /** The people in an array of `personRow`s, by name instead of "4 Investigators". */
 export function PeopleCell({ cellData, custom }: DefaultCellComponentProps & { custom: string }) {
   const rows = (Array.isArray(cellData) ? cellData : []) as PersonRowData[]
-  const names = usePeople(rows.slice(0, SHOWN), custom).filter(Boolean)
+  const names = usePeople(rows.slice(0, SHOWN), custom).flatMap(({ name }) => name || [])
   const more = rows.length - SHOWN
   return (
     <span>

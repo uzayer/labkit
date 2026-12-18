@@ -1,0 +1,860 @@
+// The forms' own fields. Payload 4 tokens only (`--color-*`, `--radius-*`, `--spacer-*`).
+$ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+.labkit-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.labkit-link,
+.labkit-note button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--color-border-strong);
+  text-underline-offset: 3px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-text);
+  }
+}
+
+.labkit-link:focus-visible,
+.labkit-note button:focus-visible,
+.labkit-photo__slot:focus-visible,
+.labkit-person button:focus-visible,
+.labkit-person select:focus-visible {
+  outline: 2px solid var(--color-border-selected);
+  outline-offset: 2px;
+}
+
+// Payload draws a label that is a `span` lighter than one that is a `label`.
+:is(.labkit-choice, .labkit-name-or-record, .labkit-people, .labkit-photo) span.field-label {
+  font-weight: var(--text-body-medium-strong-font-weight);
+}
+
+.labkit-note,
+.labkit-problem {
+  margin: 4px 0 0;
+  color: var(--color-text-secondary);
+}
+
+.labkit-problem {
+  color: var(--color-text-danger);
+
+  &:empty {
+    display: none;
+  }
+}
+
+// ─── One-click choices ───────────────────────────────────────────────────────
+
+.labkit-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 32px;
+}
+
+.labkit-chip {
+  position: relative;
+  max-width: 100%;
+  margin: 0;
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+
+  span {
+    display: block;
+    padding: 6px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-full);
+    background: var(--color-bg);
+    color: var(--color-text);
+    line-height: 18px;
+    overflow-wrap: anywhere;
+    transition:
+      transform 140ms $ease-out,
+      background-color 120ms ease,
+      border-color 120ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover span {
+      border-color: var(--color-border-strong);
+      background: var(--color-bg-hover);
+    }
+  }
+
+  &:active span {
+    transform: scale(0.97);
+  }
+
+  input:checked + span {
+    border-color: var(--color-bg-inverse);
+    background: var(--color-bg-inverse);
+    color: var(--color-text-oninverse);
+  }
+
+  input:focus-visible + span {
+    outline: 2px solid var(--color-border-selected);
+    outline-offset: 2px;
+  }
+
+  input:disabled {
+    cursor: not-allowed;
+
+    & + span {
+      opacity: 0.5;
+    }
+  }
+}
+
+.error .labkit-chip span {
+  border-color: var(--field-color-border-error);
+}
+
+// ─── One box for a record or a name ──────────────────────────────────────────
+
+.labkit-option {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+
+  > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  small {
+    flex: none;
+    max-width: 45%;
+    overflow: hidden;
+    color: var(--color-text-secondary);
+    font-size: inherit;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+// ─── People ──────────────────────────────────────────────────────────────────
+
+.labkit-people {
+  &__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  &__list:not(:empty) {
+    margin-bottom: 8px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-medium);
+  }
+
+  &__note:empty {
+    display: none;
+  }
+}
+
+.labkit-face {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--color-bg-tertiary);
+  color: var(--color-text-secondary);
+  font-size: 0.6875rem;
+  font-weight: 600;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.labkit-person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 8px;
+  background: var(--color-bg);
+
+  & + & {
+    border-top: 1px solid var(--color-border);
+  }
+
+  &:first-child {
+    border-radius: var(--radius-medium) var(--radius-medium) 0 0;
+  }
+
+  &:last-child {
+    border-radius: 0 0 var(--radius-medium) var(--radius-medium);
+  }
+
+  &:only-child {
+    border-radius: var(--radius-medium);
+  }
+
+  &--dragging {
+    position: relative;
+    z-index: 1;
+    box-shadow: var(--elevation-400-menu-panel);
+  }
+
+  &__name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    // A name read from the right still belongs beside its face.
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  small {
+    flex: none;
+    color: var(--color-text-secondary);
+    font-size: inherit;
+  }
+
+  select {
+    flex: none;
+    max-width: 9rem;
+    height: 28px;
+    padding: 0 4px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-medium);
+    background: var(--color-bg);
+    color: var(--color-text);
+    font: inherit;
+  }
+
+  button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-medium);
+    background: none;
+    color: var(--color-text-secondary);
+    font: inherit;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--color-bg-transparent-hover);
+      color: var(--color-text);
+    }
+  }
+
+  &__grip {
+    font-variant-numeric: tabular-nums;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  &__remove {
+    font-size: 1rem;
+  }
+
+  @media (pointer: coarse) {
+    button {
+      width: 36px;
+      height: 36px;
+    }
+  }
+
+  // Room for the whole name: what they are on it goes under it.
+  @media (max-width: 600px) {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+
+    > * {
+      grid-row: 1;
+    }
+
+    > select {
+      grid-row: 2;
+      grid-column: 3;
+      justify-self: start;
+    }
+
+    &__name {
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+
+    small {
+      display: none;
+    }
+  }
+}
+
+// ─── An amount of money ──────────────────────────────────────────────────────
+
+.labkit-amount {
+  &__line {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) auto minmax(0, 2fr);
+    align-items: center;
+    gap: 6px 12px;
+
+    > label {
+      margin: 0;
+      color: var(--color-text-secondary);
+    }
+
+    @media (max-width: 600px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  &__money {
+    display: flex;
+    min-width: 0;
+
+    > input.form-input {
+      flex: 1;
+      min-width: 0;
+      border-start-start-radius: 0;
+      border-end-start-radius: 0;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  // The code alone, over a select whose options have the currency's whole name.
+  &__currency {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    padding: 0 12px;
+    border: 1px solid var(--color-border);
+    border-inline-end: 0;
+    border-radius: var(--radius-medium) 0 0 var(--radius-medium);
+    background: var(--color-bg-secondary);
+    color: var(--color-text);
+
+    &:hover {
+      background: var(--color-bg-hover);
+    }
+
+    &:has(:focus-visible) {
+      outline: 2px solid var(--color-border-selected);
+      outline-offset: 2px;
+    }
+
+    > span::after {
+      content: '▾';
+      margin-inline-start: 6px;
+      color: var(--color-text-secondary);
+    }
+
+    select {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      opacity: 0;
+      font: inherit;
+      cursor: pointer;
+    }
+  }
+}
+
+// ─── Photos ──────────────────────────────────────────────────────────────────
+
+.labkit-photo {
+  &__slot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: 320px;
+    aspect-ratio: 16 / 9;
+    padding: 0;
+    overflow: hidden;
+    border: 1px dashed var(--color-border-strong);
+    border-radius: var(--radius-large);
+    background: var(--color-bg-secondary);
+    color: var(--color-text-secondary);
+    font: inherit;
+    cursor: pointer;
+    transition:
+      transform 160ms $ease-out,
+      border-color 120ms ease,
+      background-color 120ms ease;
+
+    span {
+      padding: 8px;
+      overflow-wrap: anywhere;
+      text-align: center;
+      text-wrap: balance;
+    }
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: opacity 200ms $ease-out;
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
+
+    &:has(img) {
+      border-style: solid;
+      border-color: var(--color-border);
+    }
+
+    &:active {
+      transform: scale(0.98);
+    }
+
+    &[aria-busy='true'] img {
+      opacity: 0.5;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        border-color: var(--color-border-selected);
+      }
+    }
+
+    &[data-over] {
+      border-color: var(--color-border-selected);
+      background: var(--color-bg-selected);
+    }
+  }
+
+  &--face &__slot {
+    max-width: 132px;
+    aspect-ratio: 4 / 5;
+  }
+
+  &--logo &__slot {
+    max-width: 200px;
+    aspect-ratio: 5 / 2;
+    padding: 12px;
+
+    // Logos are drawn for white paper, and a black one vanishes in dark mode.
+    &:has(img) {
+      background: #fff;
+    }
+
+    img {
+      object-fit: contain;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin-top: 8px;
+  }
+
+  &__alt {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-width: 320px;
+    margin-top: 8px;
+    color: var(--color-text-secondary);
+  }
+}
+
+// ─── A PDF ───────────────────────────────────────────────────────────────────
+
+.labkit-pdf__box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 32px;
+
+  .form-input,
+  a {
+    flex: 1;
+    min-width: 0;
+  }
+
+  a {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .labkit-link {
+    flex: none;
+  }
+}
+
+// ─── Faces ───────────────────────────────────────────────────────────────────
+
+.labkit-picked {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  &:not(:empty) {
+    margin-bottom: 8px;
+  }
+
+  &__one {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-full);
+    background: var(--color-bg);
+
+    &--dragging {
+      position: relative;
+      z-index: 1;
+      box-shadow: var(--elevation-400-menu-panel);
+    }
+
+    button {
+      padding: 0;
+      border: 0;
+      border-radius: var(--radius-full);
+      background: none;
+      color: inherit;
+      font: inherit;
+
+      &:focus-visible {
+        outline: 2px solid var(--color-border-selected);
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  &__name {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    cursor: grab;
+    touch-action: manipulation;
+
+    &:disabled {
+      padding-right: 12px;
+      cursor: default;
+    }
+
+    > span:last-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  &__remove {
+    width: 28px;
+    height: 28px;
+    cursor: pointer;
+
+    .labkit-picked__one & {
+      color: var(--color-text-secondary);
+    }
+
+    &:hover {
+      background: var(--color-bg-transparent-hover);
+    }
+
+    @media (pointer: coarse) {
+      width: 36px;
+      height: 36px;
+    }
+  }
+
+  &__option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+// ─── Dates ───────────────────────────────────────────────────────────────────
+
+.labkit-date {
+  &__box {
+    position: relative;
+
+    .form-input {
+      padding-right: 36px;
+    }
+
+    button {
+      position: absolute;
+      top: 50%;
+      right: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 0;
+      border-radius: var(--radius-medium);
+      background: none;
+      color: var(--color-text-secondary);
+      translate: 0 -50%;
+      cursor: pointer;
+
+      &:hover {
+        background: var(--color-bg-transparent-hover);
+        color: var(--color-text);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--color-border-selected);
+        outline-offset: -2px;
+      }
+    }
+
+    // Only its calendar is used, which opens where this sits.
+    input[type='date'] {
+      position: absolute;
+      right: 4px;
+      bottom: 0;
+      width: 28px;
+      height: 1px;
+      padding: 0;
+      border: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+
+  &__says {
+    // Its line is kept while it is empty, so typing moves nothing.
+    min-height: 1lh;
+    margin: 4px 0 0;
+    color: var(--color-text-secondary);
+  }
+
+  &__problem {
+    color: var(--color-text-danger);
+  }
+
+  &.error .form-input {
+    border-color: var(--field-color-border-error);
+  }
+}
+
+// ─── The page ────────────────────────────────────────────────────────────────
+
+// Breadcrumbs and the save bar already say "Creating new Person", so a new record
+// doesn't need "Untitled" and a legend above them too.
+.labkit-title-input {
+  input.form-input,
+  textarea {
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.5rem;
+  }
+
+  input.form-input {
+    height: 40px;
+
+    &::placeholder {
+      font-size: inherit;
+      font-weight: 400;
+    }
+  }
+
+  // A number's border is on the box around it.
+  .form-input-group input.form-input {
+    height: 38px;
+  }
+}
+
+.labkit-title textarea.form-input {
+  min-height: 40px;
+  padding-block: 7px;
+  overflow: hidden;
+  resize: none;
+  field-sizing: content;
+}
+
+// A long abstract scrolls, so the rest of the form is still in reach.
+.collection-edit .field-type.textarea:not(.labkit-title) textarea {
+  max-height: 320px;
+}
+
+.labkit-tip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 6px 0 0;
+  color: var(--color-text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .labkit-chip span,
+  .labkit-photo__slot {
+    transition-property: background-color, border-color;
+  }
+
+  .labkit-chip:active span,
+  .labkit-photo__slot:active {
+    transform: none;
+  }
+}
+
+.labkit-head > .row__fields {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  // No row gap: the photo spans more rows than there are, and each would add one.
+  gap: 0 24px;
+  align-content: start;
+  width: 100%;
+  margin: 0;
+
+  > * {
+    grid-column: 2;
+    width: 100%;
+    margin-inline: 0;
+    margin-bottom: 16px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  // A logo is wider than a face.
+  @media (min-width: 601px) {
+    &:has(> .labkit-photo--logo) {
+      grid-template-columns: 180px minmax(0, 1fr);
+    }
+  }
+
+  > .labkit-photo {
+    grid-row: 1 / span 12;
+    grid-column: 1;
+    margin-bottom: 0;
+  }
+
+  &:has(> .labkit-photo--wide) {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+
+  @media (max-width: 600px) {
+    &,
+    &:has(> .labkit-photo--wide) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    > *,
+    > .labkit-photo {
+      grid-row: auto;
+      grid-column: 1;
+      margin-bottom: 16px;
+    }
+  }
+}
+
+// Payload stacks a row on a narrow screen but leaves it wrapping, and here it would wrap
+// into a second column off the side.
+@media (max-width: 1024px) {
+  .labkit-head .row .row__fields {
+    flex-wrap: nowrap;
+
+    > * {
+      flex: none;
+    }
+  }
+}
+
+.labkit-grant-over,
+.labkit-same-name {
+  &:empty {
+    display: none;
+  }
+
+  p {
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: var(--radius-medium);
+    background: var(--color-bg-warning-tertiary);
+  }
+
+  p + p {
+    margin-top: 4px;
+  }
+
+  a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+// Belongs to the choices above it, so it sits closer to them than to the next question.
+.labkit-grant-over:not(:empty) {
+  margin: calc(8px - var(--spacing-field)) 0 var(--spacing-field);
+}
+
+// Payload asks for an ellipsis here, which a flex box never draws.
+.doc-header .doc-header__title {
+  display: block;
+}
+
+// Nothing but that title in it leaves a blank strip.
+.doc-header:has(+ .collection-edit:not(.collection-edit--is-editing)):not(
+    :has(> :not(.doc-header__title))
+  ) {
+  display: none;
+}
+
+// A long title in one of these tables fills its cell from edge to edge.
+.collection-edit .relationship-table td .drawer-link {
+  padding-block: 8px;
+}
+
+// The breadcrumb and the save bar both say a record is new, and what kind.
+.doc-header:has(+ .collection-edit:not(.collection-edit--is-editing)) .doc-header__title {
+  display: none;
+}
+
+.collection-edit .required-fields-info {
+  display: none;
+}
+
+// A form with no sidebar would stretch its boxes across the whole window.
+.collection-edit
+  :is(
+    .document-fields--no-sidebar,
+    .document-fields:has(.document-fields__sidebar-fields > .render-fields:empty)
+  )
+  .document-fields__fields {
+  max-width: 760px;
+}

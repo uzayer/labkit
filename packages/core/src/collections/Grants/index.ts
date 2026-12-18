@@ -4,7 +4,17 @@ import { anyone } from '../../access/anyone'
 import { selectDatePrecision } from '../../hooks/selectDatePrecision'
 import { keepHistory } from '../history'
 import { listTabs } from '../../admin/tabs'
-import { datePrecisionField, preciseDateAdmin } from '../../fields/datePrecision'
+import { dateTextField, exactnessField } from '../../fields/dateText'
+import {
+  asChoices,
+  asNameOrRecord,
+  asPeople,
+  asToggles,
+  drawnElsewhere,
+  fold,
+  tip,
+  asTitle,
+} from '../../fields/form'
 import { personRow, personRowLabel } from '../../fields/person'
 import { provenanceFields } from '../../fields/provenance'
 import { relatedField } from '../../fields/related'
@@ -55,82 +65,98 @@ const Grants: CollectionConfig = {
     pagination: { defaultLimit: 25 },
   },
   fields: [
+    { name: 'title', type: 'text', required: true, admin: asTitle },
     {
-      name: 'title',
+      name: 'funder',
+      type: 'relationship',
+      relationTo: 'organizations',
+      admin: {
+        components: asNameOrRecord({
+          nameField: 'funderLabel',
+          placeholder: 'Who gave the money',
+          plural: 'Organizations',
+        }),
+      },
+      validate: (value: unknown, { data }: { data: unknown }) =>
+        Boolean(value) ||
+        Boolean((data as { funderLabel?: string })?.funderLabel) ||
+        'Choose a funder, or type its name.',
+    },
+    {
+      name: 'funderLabel',
+      label: 'Funder',
       type: 'text',
-      required: true,
+      admin: { components: drawnElsewhere },
     },
-    ...slugField(),
     {
-      type: 'row',
-      fields: [
-        {
-          name: 'funder',
-          type: 'relationship',
-          relationTo: 'organizations',
-          admin: { width: '50%' },
-          validate: (value: unknown, { data }: { data: unknown }) =>
-            Boolean(value) ||
-            Boolean((data as { funderLabel?: string })?.funderLabel) ||
-            'Choose a funder, or type its name.',
-        },
-        {
-          name: 'funderLabel',
-          label: 'Or type its name',
-          type: 'text',
-          admin: {
-            // Filled in from the funder once one is chosen (populateLabel).
-            condition: (data) => !data?.funder,
-            width: '50%',
-          },
-        },
-      ],
+      name: 'amountValue',
+      label: 'Amount',
+      type: 'number',
+      min: 0,
+      admin: { components: { Field: '@labkit/core/client#AmountField' } },
+    },
+    {
+      name: 'amountCurrency',
+      label: 'Currency',
+      type: 'select',
+      // The form starts a new Grant in the currency of the newest one (AmountField).
+      defaultValue: 'USD',
+      options: CURRENCY_OPTIONS,
+      admin: { components: drawnElsewhere },
+    },
+    {
+      name: 'amountLabel',
+      label: 'Amount in words',
+      type: 'text',
+      admin: { components: drawnElsewhere },
     },
     {
       type: 'row',
       fields: [
-        { name: 'startDate', label: 'Started', type: 'date', admin: preciseDateAdmin('35%') },
-        { name: 'endDate', label: 'Ended', type: 'date', admin: preciseDateAdmin('35%') },
-        // Funders usually state years. Their dates are stored as 1 January.
-        datePrecisionField('year', { width: '30%' }),
+        dateTextField({
+          name: 'startDate',
+          label: 'Started',
+          pairedWith: 'endDate',
+          width: '50%',
+        }),
+        dateTextField({
+          name: 'endDate',
+          label: 'Ended',
+          pairedWith: 'startDate',
+          width: '50%',
+        }),
       ],
     },
+    // Funders usually state years. Their dates are stored as 1 January.
+    exactnessField('year'),
     {
-      type: 'row',
-      fields: [
-        {
-          name: 'amountValue',
-          label: 'Amount',
-          type: 'number',
-          min: 0,
-          admin: { width: '40%' },
-        },
-        {
-          name: 'amountCurrency',
-          label: 'Currency',
-          type: 'select',
-          defaultValue: 'USD',
-          options: CURRENCY_OPTIONS,
-          admin: { width: '25%' },
-        },
-        {
-          name: 'amountLabel',
-          label: 'Or in words',
-          type: 'text',
-          admin: {
-            condition: (data) => typeof data?.amountValue !== 'number',
-            placeholder: '5 lac',
-            width: '35%',
-          },
-        },
+      name: 'status',
+      type: 'select',
+      defaultValue: 'active',
+      options: [
+        { label: 'Active', value: 'active' },
+        { label: 'Completed', value: 'completed' },
+        { label: 'Pending', value: 'pending' },
       ],
+      admin: { components: asChoices },
     },
+    tip('grantOver', 'GrantOver'),
     {
       name: 'investigators',
       type: 'array',
       labels: { singular: 'Person', plural: 'People' },
       admin: {
         components: {
+          ...asPeople({
+            custom: 'customInvestigator',
+            more: 'Affiliations',
+            roles: [
+              ['pi', 'PI'],
+              ['co-pi', 'Co-PI'],
+              ['collaborator', 'Collaborator'],
+              ['supported', 'Supported'],
+            ],
+          }),
           Cell: peopleCell,
           RowLabel: personRowLabel('customInvestigator'),
         },
@@ -153,47 +179,41 @@ const Grants: CollectionConfig = {
       ],
     },
     {
-      type: 'collapsible',
-      label: 'More details',
-      admin: { initCollapsed: true },
-      fields: [
-        {
-          name: 'description',
-          type: 'textarea',
-          admin: { description: 'What the money paid for.' },
-        },
-        { name: 'grantNumber', type: 'text' },
-        {
-          name: 'url',
-          label: 'Link',
-          type: 'text',
-          validate: webAddress(),
-          admin: { description: 'The announcement or grant page.', placeholder: 'https://' },
-        },
-      ],
-    },
-
-    // SIDEBAR FIELDS
-    {
-      name: 'status',
-      type: 'select',
-      defaultValue: 'active',
-      options: [
-        { label: 'Active', value: 'active' },
-        { label: 'Completed', value: 'completed' },
-        { label: 'Pending', value: 'pending' },
-      ],
-      admin: { position: 'sidebar' },
-    },
-    featuredField(),
-    {
       name: 'themes',
       label: 'Research themes',
       type: 'relationship',
       relationTo: 'research-themes',
       hasMany: true,
-      admin: { position: 'sidebar' },
+      admin: { components: asToggles },
     },
+    fold('Description, grant number and link', [
+      {
+        name: 'description',
+        type: 'textarea',
+        admin: { description: 'What the money paid for.' },
+      },
+      {
+        type: 'row',
+        fields: [
+          { name: 'grantNumber', type: 'text', admin: { width: '40%' } },
+          {
+            name: 'url',
+            label: 'Link',
+            type: 'text',
+            validate: webAddress(),
+            admin: {
+              description: 'The announcement or grant page.',
+              placeholder: 'https://',
+              width: '60%',
+            },
+          },
+        ],
+      },
+    ]),
+
+    // SIDEBAR FIELDS
+    ...slugField(),
+    featuredField(),
     relatedField({ name: 'projects', collection: 'projects', on: 'grants', columns: ['title'] }),
     provenanceFields(),
   ],

@@ -45,7 +45,9 @@ export const SlugComponent: React.FC<SlugComponentProps> = ({
           {editing && id && value ? 'Changing this breaks links people already have. ' : ''}
           {editing
             ? `Leave it empty to use the ${fieldToUse}.`
-            : `Made from the ${fieldToUse} when you save.`}
+            : id
+              ? `None could be made from the ${fieldToUse}. Press Change to write one, like nur-rahman.`
+              : `Made from the ${fieldToUse} when you save.`}
         </p>
       )}
     </div>

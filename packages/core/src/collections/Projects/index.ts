@@ -25,6 +25,7 @@ import {
   PreviewField,
 } from '@payloadcms/plugin-seo/fields'
 import { quickStartField } from '../../fields/quickStart'
+import { asChoices, asFaces, asPhoto, asToggles, fold, head, asTitle } from '../../fields/form'
 import { slugField } from '../../fields/slug'
 import { Breadcrumb } from '@payloadcms/plugin-nested-docs/types'
 import { listTabs } from '../../admin/tabs'
@@ -93,122 +94,118 @@ export const createProjects = ({
   defaultSort: 'title',
   fields: [
     quickStartField('StartProject'),
-    // Title at top for visibility
+    head(
+      {
+        name: 'heroImage',
+        type: 'upload',
+        relationTo: 'media',
+        label: 'Main image',
+        admin: { components: asPhoto('wide') },
+      },
+      [
+        { name: 'title', type: 'text', required: true, admin: asTitle },
+        {
+          name: 'abstract',
+          type: 'textarea',
+          admin: { description: 'A short paragraph, for cards and search results.', rows: 3 },
+        },
+        {
+          name: 'status',
+          label: 'Progress',
+          type: 'select',
+          index: true,
+          defaultValue: 'ongoing',
+          options: [
+            { label: 'Ongoing', value: 'ongoing' },
+            { label: 'Completed', value: 'completed' },
+          ],
+          admin: { components: asChoices },
+        },
+      ],
+    ),
     {
-      name: 'title',
-      type: 'text',
-      required: true,
+      name: 'themes',
+      type: 'relationship',
+      relationTo: 'research-themes',
+      hasMany: true,
+      admin: { components: asToggles },
     },
-    ...slugField(),
-
+    {
+      name: 'teamMembers',
+      label: 'People',
+      type: 'relationship',
+      relationTo: 'team',
+      hasMany: true,
+      admin: { components: asFaces },
+    },
+    {
+      name: 'publications',
+      label: 'Papers',
+      type: 'relationship',
+      relationTo: 'publications',
+      hasMany: true,
+    },
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'grants',
+          type: 'relationship',
+          relationTo: 'grants',
+          hasMany: true,
+          admin: { width: '50%' },
+        },
+        {
+          name: 'awards',
+          type: 'relationship',
+          relationTo: 'awards',
+          hasMany: true,
+          admin: { width: '50%' },
+        },
+      ],
+    },
+    fold('Name in your own language, website and dates', [
+      {
+        name: 'localName',
+        type: 'text',
+        label: 'Name in your own language',
+        admin: { description: 'Printed large on the project card, like a name in Bengali.' },
+      },
+      {
+        name: 'externalUrl',
+        label: 'Project website',
+        type: 'text',
+        validate: webAddress(),
+        admin: { placeholder: 'https://' },
+      },
+      {
+        type: 'row',
+        fields: [
+          {
+            name: 'startDate',
+            type: 'date',
+            index: true,
+            admin: {
+              width: '50%',
+              date: { displayFormat: 'd MMMM yyyy', pickerAppearance: 'dayOnly' },
+            },
+          },
+          {
+            name: 'endDate',
+            type: 'date',
+            index: true,
+            admin: {
+              width: '50%',
+              date: { displayFormat: 'd MMMM yyyy', pickerAppearance: 'dayOnly' },
+              condition: (data) => data?.status === 'completed',
+            },
+          },
+        ],
+      },
+    ]),
     {
       type: 'tabs',
       tabs: [
-        // TAB 1: Overview - "What is this project?"
-        {
-          label: 'Overview',
-          fields: [
-            {
-              name: 'localName',
-              type: 'text',
-              label: 'Name in your own language',
-              admin: { description: 'Printed large on the project card, like a name in Bengali.' },
-            },
-            {
-              name: 'abstract',
-              type: 'textarea',
-              admin: {
-                description: 'A short paragraph, for cards and search results.',
-                rows: 3,
-              },
-            },
-            {
-              name: 'heroImage',
-              type: 'upload',
-              relationTo: 'media',
-              label: 'Main image',
-            },
-            {
-              type: 'row',
-              fields: [
-                {
-                  name: 'startDate',
-                  type: 'date',
-                  index: true,
-                  admin: {
-                    width: '50%',
-                    date: { displayFormat: 'd MMMM yyyy', pickerAppearance: 'dayOnly' },
-                  },
-                },
-                {
-                  name: 'endDate',
-                  type: 'date',
-                  index: true,
-                  admin: {
-                    width: '50%',
-                    date: { displayFormat: 'd MMMM yyyy', pickerAppearance: 'dayOnly' },
-                    condition: (data) => data?.status === 'completed',
-                  },
-                },
-              ],
-            },
-            {
-              name: 'externalUrl',
-              label: 'Project website',
-              type: 'text',
-              validate: webAddress(),
-              admin: {
-                placeholder: 'https://',
-              },
-            },
-          ],
-        },
-
-        // TAB 2: Team & Funding - "Who and how?"
-        {
-          label: 'People & funding',
-          fields: [
-            {
-              name: 'teamMembers',
-              type: 'relationship',
-              relationTo: 'team',
-              hasMany: true,
-            },
-            {
-              name: 'grants',
-              type: 'relationship',
-              relationTo: 'grants',
-              hasMany: true,
-            },
-            {
-              name: 'themes',
-              type: 'relationship',
-              relationTo: 'research-themes',
-              hasMany: true,
-            },
-          ],
-        },
-
-        // TAB 3: Outputs - "What came out of it?"
-        {
-          label: 'Outputs',
-          fields: [
-            {
-              name: 'publications',
-              type: 'relationship',
-              relationTo: 'publications',
-              hasMany: true,
-            },
-            {
-              name: 'awards',
-              type: 'relationship',
-              relationTo: 'awards',
-              hasMany: true,
-            },
-          ],
-        },
-
-        // TAB 4: Content - detailed write-up
         {
           label: 'Write-up',
           fields: [
@@ -236,7 +233,6 @@ export const createProjects = ({
           ],
         },
 
-        // TAB 5: SEO
         {
           name: 'meta',
           label: 'Search & sharing',
@@ -261,22 +257,9 @@ export const createProjects = ({
       ],
     },
 
-    // SIDEBAR - Essential status/visibility controls only
-    {
-      name: 'status',
-      label: 'Progress',
-      type: 'select',
-      index: true,
-      defaultValue: 'ongoing',
-      options: [
-        { label: 'Ongoing', value: 'ongoing' },
-        { label: 'Completed', value: 'completed' },
-      ],
-      admin: {
-        position: 'sidebar',
-      },
-    },
+    // SIDEBAR
     featuredField({ index: true }),
+    ...slugField(),
     {
       name: 'publishedAt',
       type: 'date',

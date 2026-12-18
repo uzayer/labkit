@@ -3,6 +3,7 @@ import type { CollectionConfig } from 'payload'
 import { anyone } from '../../access/anyone'
 import { keepHistory } from '../history'
 import { hasPermission } from '../../utilities/checkPermission'
+import { asTitle } from '../../fields/form'
 import { slugField } from '../../fields/slug'
 import { relatedField } from '../../fields/related'
 import { featuredField } from '../../fields/visibility'
@@ -23,12 +24,7 @@ const ResearchThemes: CollectionConfig = {
     group: 'Library',
   },
   fields: [
-    {
-      name: 'title',
-      type: 'text',
-      required: true,
-    },
-    ...slugField(),
+    { name: 'title', type: 'text', required: true, admin: asTitle },
     {
       name: 'shortDescription',
       type: 'textarea',
@@ -37,12 +33,16 @@ const ResearchThemes: CollectionConfig = {
     },
     {
       name: 'body',
+      label: 'About this theme',
       type: 'richText',
       admin: {
-        description: "The theme's own page: what it covers and why the lab works on it.",
+        description: 'Its own page: what it covers and why the lab works on it.',
       },
     },
+
+    // SIDEBAR
     featuredField({ index: true }),
+    ...slugField(),
     {
       name: 'icon',
       type: 'upload',

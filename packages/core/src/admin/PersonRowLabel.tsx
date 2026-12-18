@@ -13,7 +13,7 @@ const ROLES: Record<string, string> = {
 
 export function PersonRowLabel({ custom }: { custom: string }) {
   const { data, rowNumber } = useRowLabel<PersonRowData & { role?: string }>()
-  const [name] = usePeople([data], custom)
+  const [{ name }] = usePeople([data], custom)
   const role = data?.role && ROLES[data.role]
 
   return (

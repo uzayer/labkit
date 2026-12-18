@@ -9,6 +9,7 @@ import {
 import path from 'path'
 
 import { anyone } from '../access/anyone'
+import { fold } from '../fields/form'
 import { hasPermission } from '../utilities/checkPermission'
 import { sanitizeImageUpload } from './sanitizeImageUpload'
 
@@ -73,23 +74,28 @@ export const createMedia = ({
   fields: [
     {
       name: 'alt',
+      label: 'What does it show?',
       type: 'text',
       required: false,
       admin: {
         description:
-          'Alternative text for accessibility. For avatar images, describe the person (e.g., "Jane Smith headshot").',
+          'Read out to people who can’t see it. For a portrait, the person’s name is enough.',
+        placeholder: 'Students testing a prototype at a table',
       },
     },
-    {
-      name: 'caption',
-      type: 'richText',
-      localized: true,
-      editor: lexicalEditor({
-        features: ({ rootFeatures }) => {
-          return [...rootFeatures, FixedToolbarFeature(), InlineToolbarFeature()]
-        },
-      }),
-    },
+    fold('Caption', [
+      {
+        name: 'caption',
+        label: false,
+        type: 'richText',
+        localized: true,
+        editor: lexicalEditor({
+          features: ({ rootFeatures }) => {
+            return [...rootFeatures, FixedToolbarFeature(), InlineToolbarFeature()]
+          },
+        }),
+      },
+    ]),
   ],
   hooks: {
     beforeOperation: [sanitizeImageUpload],

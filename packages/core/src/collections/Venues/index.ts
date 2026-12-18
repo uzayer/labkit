@@ -3,6 +3,7 @@ import type { CollectionConfig } from 'payload'
 import { anyone } from '../../access/anyone'
 import { hasPermission } from '../../utilities/checkPermission'
 import { listTabs } from '../../admin/tabs'
+import { asChoices, fold, titleInput } from '../../fields/form'
 import { quickStartField } from '../../fields/quickStart'
 import { relatedField } from '../../fields/related'
 import { webAddress } from '../../fields/validate'
@@ -12,6 +13,8 @@ import { warnDuplicateVenue } from './hooks/warnDuplicateVenue'
  * Venues - Lightweight lookup table for publication venues (conferences, journals)
  * Maps to schema.org: Periodical (journals), Event (conferences)
  * OpenAlex equivalent: Source
+ *
+ * Admin UX: the name, then what is printed beside a paper. What only imports use is folded.
  */
 const Venues: CollectionConfig = {
   slug: 'venues',
@@ -48,7 +51,10 @@ const Venues: CollectionConfig = {
       name: 'name',
       type: 'text',
       required: true,
-      admin: { placeholder: 'ACM CHI Conference on Human Factors in Computing Systems' },
+      admin: {
+        ...titleInput,
+        placeholder: 'ACM CHI Conference on Human Factors in Computing Systems',
+      },
     },
     {
       type: 'row',
@@ -56,7 +62,7 @@ const Venues: CollectionConfig = {
         {
           name: 'shortName',
           type: 'text',
-          admin: { description: 'Printed beside papers.', placeholder: 'CHI', width: '50%' },
+          admin: { description: 'Printed beside papers.', placeholder: 'CHI', width: '30%' },
         },
         {
           name: 'type',
@@ -68,7 +74,7 @@ const Venues: CollectionConfig = {
             { label: 'Book Series', value: 'book-series' },
             { label: 'Other', value: 'other' },
           ],
-          admin: { width: '50%' },
+          admin: { components: asChoices, width: '70%' },
         },
       ],
     },
@@ -79,20 +85,17 @@ const Venues: CollectionConfig = {
       validate: webAddress(),
       admin: { placeholder: 'https://' },
     },
-    {
-      type: 'collapsible',
-      label: 'For imports',
-      admin: {
-        description: 'How an import recognises this venue on a paper.',
-        initCollapsed: true,
-      },
-      fields: [
+    fold(
+      'Other names, ISSN and IDs for imports',
+      [
         {
           name: 'alternateNames',
           label: 'Other names',
           type: 'text',
           hasMany: true,
-          admin: { description: 'Like the full title of the proceedings.' },
+          admin: {
+            description: 'Like the full title of the proceedings. Press Enter after each one.',
+          },
         },
         {
           name: 'issn',
@@ -102,16 +105,28 @@ const Venues: CollectionConfig = {
           index: true,
           admin: { description: 'Print and online editions often have one each.' },
         },
-        { name: 'publisher', type: 'relationship', relationTo: 'organizations' },
         {
-          name: 'wikidata_id',
-          label: 'Wikidata ID',
-          type: 'text',
-          admin: { placeholder: 'Q123456' },
+          type: 'row',
+          fields: [
+            {
+              name: 'openalex_id',
+              label: 'OpenAlex ID',
+              type: 'text',
+              unique: true,
+              admin: { width: '50%' },
+            },
+            {
+              name: 'wikidata_id',
+              label: 'Wikidata ID',
+              type: 'text',
+              admin: { placeholder: 'Q123456', width: '50%' },
+            },
+          ],
         },
-        { name: 'openalex_id', label: 'OpenAlex ID', type: 'text', unique: true },
+        { name: 'publisher', type: 'relationship', relationTo: 'organizations' },
       ],
-    },
+      'How an import recognises this venue on a paper.',
+    ),
     relatedField({
       name: 'publications',
       collection: 'publications',

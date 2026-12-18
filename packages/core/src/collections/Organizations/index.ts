@@ -4,10 +4,13 @@ import { anyone } from '../../access/anyone'
 import { hasPermission } from '../../utilities/checkPermission'
 import { provenanceFields } from '../../fields/provenance'
 import { listTabs } from '../../admin/tabs'
+import { asChoices, asPhoto, fold, head, titleInput } from '../../fields/form'
 import { quickStartField } from '../../fields/quickStart'
 import { relatedField } from '../../fields/related'
 import { webAddress } from '../../fields/validate'
+import { describePhoto } from '../../hooks/describePhoto'
 import { warnDuplicateOrganization } from './hooks/warnDuplicateOrganization'
+import { ORGANIZATION_TYPES } from './types'
 
 /**
  * Organizations - Lightweight lookup table for institutions, funders, publishers
@@ -46,67 +49,90 @@ const Organizations: CollectionConfig = {
   },
   fields: [
     quickStartField('AddByRor'),
-    { name: 'name', type: 'text', required: true },
-    {
-      type: 'row',
-      fields: [
+    head(
+      {
+        name: 'logo',
+        type: 'upload',
+        relationTo: 'media',
+        admin: {
+          components: asPhoto('logo', true),
+          description: 'An SVG or a see-through PNG looks best.',
+        },
+      },
+      [
         {
-          name: 'shortName',
-          type: 'text',
-          admin: { placeholder: 'NSF', width: '33%' },
+          type: 'row',
+          fields: [
+            {
+              name: 'name',
+              type: 'text',
+              required: true,
+              admin: { ...titleInput, width: '70%' },
+            },
+            {
+              name: 'shortName',
+              type: 'text',
+              admin: { ...titleInput, placeholder: 'NSF', width: '30%' },
+            },
+          ],
         },
         {
           name: 'type',
           type: 'select',
-          options: [
-            { label: 'University', value: 'university' },
-            { label: 'Research Institute', value: 'research-institute' },
-            { label: 'Funding Agency', value: 'funding-agency' },
-            { label: 'Company', value: 'company' },
-            { label: 'Government', value: 'government' },
-            // ROR types LabKit lacked: hospitals and NGOs (BRAC is one).
-            { label: 'Healthcare', value: 'healthcare' },
-            { label: 'Nonprofit', value: 'nonprofit' },
-            { label: 'Publisher', value: 'publisher' },
-            { label: 'Other', value: 'other' },
-          ],
-          admin: { width: '33%' },
+          options: [...ORGANIZATION_TYPES],
+          admin: { components: asChoices },
         },
-        { name: 'country', type: 'text', admin: { width: '33%' } },
       ],
-    },
+    ),
     {
-      name: 'url',
-      label: 'Website',
-      type: 'text',
-      validate: webAddress(),
-      admin: { placeholder: 'https://' },
-    },
-    {
-      name: 'logo',
-      type: 'upload',
-      relationTo: 'media',
-      admin: { description: 'For the partner strip. An SVG or a see-through PNG looks best.' },
-    },
-    {
-      type: 'collapsible',
-      label: 'For imports',
-      admin: {
-        description: 'How an import recognises this organization.',
-        initCollapsed: true,
-      },
+      type: 'row',
       fields: [
-        { name: 'alternateNames', label: 'Other names', type: 'text', hasMany: true },
         {
-          name: 'ror_id',
-          label: 'ROR ID',
+          name: 'country',
           type: 'text',
-          unique: true,
-          admin: { placeholder: 'https://ror.org/05wdbfp45' },
+          admin: { placeholder: 'Bangladesh', width: '40%' },
         },
-        { name: 'openalex_id', label: 'OpenAlex ID', type: 'text', unique: true },
+        {
+          name: 'url',
+          label: 'Website',
+          type: 'text',
+          validate: webAddress(),
+          admin: { placeholder: 'https://', width: '60%' },
+        },
       ],
     },
+    fold(
+      'Other names and IDs for imports',
+      [
+        {
+          name: 'alternateNames',
+          label: 'Other names',
+          type: 'text',
+          hasMany: true,
+          admin: { description: 'Press Enter after each one.' },
+        },
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'ror_id',
+              label: 'ROR ID',
+              type: 'text',
+              unique: true,
+              admin: { placeholder: 'https://ror.org/05wdbfp45', width: '50%' },
+            },
+            {
+              name: 'openalex_id',
+              label: 'OpenAlex ID',
+              type: 'text',
+              unique: true,
+              admin: { width: '50%' },
+            },
+          ],
+        },
+      ],
+      'How an import recognises this organization.',
+    ),
     relatedField({ name: 'grants', collection: 'grants', on: 'funder', columns: ['title'] }),
     relatedField({
       name: 'teamMembers',
@@ -126,6 +152,7 @@ const Organizations: CollectionConfig = {
   ],
   hooks: {
     beforeChange: [warnDuplicateOrganization],
+    afterChange: [describePhoto('logo', (name) => `${name} logo`)],
   },
   // No versions - simple lookup table
   versions: false,

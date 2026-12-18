@@ -21,6 +21,8 @@ export function useSave() {
       | (ErrorBody & { doc?: { id: string } })
       | null
     if (response?.ok) return result?.doc?.id ?? ''
+    // Vercel's own answer, so there is no message in it.
+    if (response?.status === 413) throw new Error('That file is too big. Keep it under 4.5 MB.')
     const error = result?.errors?.[0]
     throw new Error(
       error?.data?.errors?.[0]?.message ??

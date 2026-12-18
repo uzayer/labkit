@@ -289,6 +289,27 @@ export async function fetchRorOrganization(rorId: string): Promise<unknown | nul
   })
 }
 
+/**
+ * What ROR finds for a name, best match first. Null when ROR can't be reached. Somebody types
+ * this into a form, so nothing but the name goes out: no contact email, unlike an import.
+ */
+export async function searchRorOrganizations(name: string): Promise<unknown[] | null> {
+  // ROR reads punctuation and a capital AND, OR or NOT as search operators, and refuses a
+  // name like "AT&T (Labs)" that leaves one unfinished.
+  const query = name
+    .replace(/[^\p{L}\p{M}\p{N}.'’]+/gu, ' ')
+    .trim()
+    .toLowerCase()
+  // ROR answers an empty search with every organization it has.
+  if (!/[\p{L}\p{N}]/u.test(query)) return []
+  const url = new URL('https://api.ror.org/v2/organizations')
+  url.searchParams.set('query', query)
+  const found = (await fetchJsonWithRetry(url.href, {}, { attempts: 2 })) as {
+    items?: unknown[]
+  } | null
+  return found ? (found.items ?? []) : null
+}
+
 export async function fetchOpenAlexByDoi(doi: string): Promise<unknown | null> {
   const url = new URL(`https://api.openalex.org/works/https://doi.org/${encodeURIComponent(doi)}`)
   const email = contactEmail()

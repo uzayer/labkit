@@ -7,7 +7,8 @@ import { hasPermission } from '../../utilities/checkPermission'
 import { quickStartField } from '../../fields/quickStart'
 import { slugField } from '../../fields/slug'
 import { provenanceFields } from '../../fields/provenance'
-import { datePrecisionField, preciseDateAdmin } from '../../fields/datePrecision'
+import { dateTextField, exactnessField } from '../../fields/dateText'
+import { asChoices, asPhoto, head, asTitle } from '../../fields/form'
 import { webAddress } from '../../fields/validate'
 import { listTabs } from '../../admin/tabs'
 
@@ -51,48 +52,37 @@ const News: CollectionConfig = {
   defaultSort: '-date',
   fields: [
     quickStartField('StartNews'),
-    {
-      name: 'title',
-      type: 'text',
-      required: true,
-    },
-    ...slugField(),
-    {
-      type: 'row',
-      fields: [
+    head(
+      {
+        name: 'photo',
+        type: 'upload',
+        relationTo: 'media',
+        admin: { components: asPhoto('wide') },
+      },
+      [
+        { name: 'title', type: 'text', required: true, admin: asTitle },
+        dateTextField({ name: 'date', index: true, required: true }),
+        // Still `day` for an import or the API. In the form, the date box sets it.
+        exactnessField('day', { required: true }),
         {
-          name: 'date',
-          type: 'date',
+          name: 'type',
+          type: 'select',
           required: true,
           index: true,
-          admin: preciseDateAdmin('50%'),
+          options: [
+            { label: 'Academic', value: 'academic' },
+            { label: 'Event', value: 'event' },
+            { label: 'Community', value: 'community' },
+          ],
+          admin: { components: asChoices },
         },
-        datePrecisionField('day', { required: true, width: '50%' }),
       ],
-    },
-    {
-      name: 'type',
-      type: 'select',
-      required: true,
-      index: true,
-      options: [
-        { label: 'Academic', value: 'academic' },
-        { label: 'Event', value: 'event' },
-        { label: 'Community', value: 'community' },
-      ],
-    },
+    ),
     {
       name: 'description',
       type: 'textarea',
       required: true,
-      admin: {
-        rows: 4,
-      },
-    },
-    {
-      name: 'photo',
-      type: 'upload',
-      relationTo: 'media',
+      admin: { rows: 4 },
     },
     {
       name: 'url',
@@ -104,6 +94,9 @@ const News: CollectionConfig = {
         placeholder: 'https://',
       },
     },
+
+    // SIDEBAR
+    ...slugField(),
     provenanceFields(),
   ],
   hooks: { beforeOperation: [selectDatePrecision] },

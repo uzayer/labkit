@@ -3,7 +3,7 @@ import type { PayloadRequest } from 'payload'
 import { fetchOrcidProfile, parseOrcidId } from '../onboarding/orcidProfile'
 import type { Organization } from '../types'
 import { resolveCrossrefSearch } from './crossref-search'
-import { fetchRorOrganization } from './fetch'
+import { fetchRorOrganization, searchRorOrganizations } from './fetch'
 import { cleanText } from './normalize'
 import { mapRorTypes } from './organizations'
 import { matchVenueByName } from './publications'
@@ -85,11 +85,20 @@ export type RorLookup =
     }
 
 interface RorRecord {
+  id?: string
   names?: Array<{ types?: string[]; value?: string }>
   types?: unknown
   locations?: Array<{ geonames_details?: { country_name?: string } }>
   links?: Array<{ type?: string; value?: string }>
 }
+
+const rorName = ({ names }: RorRecord, type: string) =>
+  names?.find(({ types }) => types?.includes(type))?.value
+
+/** The name ROR itself shows for an organization. */
+const rorDisplayName = (ror: RorRecord) => rorName(ror, 'ror_display') ?? rorName(ror, 'label')
+
+const rorCountry = ({ locations }: RorRecord) => locations?.[0]?.geonames_details?.country_name
 
 export async function lookupRor(
   req: PayloadRequest,
@@ -116,18 +125,60 @@ export async function lookupRor(
   if (organization) return { status: 'exists', id: organization.id, name: organization.name }
 
   const ror = (await fetchRorOrganization(rorId)) as RorRecord | null
-  const named = (type: string) => ror?.names?.find(({ types }) => types?.includes(type))?.value
-  const name = named('ror_display') ?? named('label')
+  const name = ror && rorDisplayName(ror)
   if (!ror || !name) return 'not-found'
   return {
     status: 'found',
     name,
-    shortName: named('acronym'),
+    shortName: rorName(ror, 'acronym'),
     type: mapRorTypes(ror.types),
-    country: ror.locations?.[0]?.geonames_details?.country_name,
+    country: rorCountry(ror),
     url: ror.links?.find(({ type }) => type === 'website')?.value,
     ror_id: rorId,
   }
+}
+
+export interface OrganizationCandidate {
+  ror: string
+  name: string
+  type?: Organization['type']
+  country?: string
+  /** An Organization with this ROR ID is already here. */
+  here: boolean
+}
+
+const MOST_ORGANIZATIONS = 5
+
+/** Organizations ROR finds for a name, best match first. A person picks; nothing is applied. */
+export async function searchOrganizations(
+  req: PayloadRequest,
+  name: string,
+): Promise<OrganizationCandidate[] | 'unreachable'> {
+  const items = (await searchRorOrganizations(name.slice(0, 200))) as RorRecord[] | null
+  if (!items) return 'unreachable'
+
+  const found = items
+    .flatMap((ror) => {
+      const display = rorDisplayName(ror)
+      return ror.id && display
+        ? { ror: ror.id, name: display, type: mapRorTypes(ror.types), country: rorCountry(ror) }
+        : []
+    })
+    .slice(0, MOST_ORGANIZATIONS)
+  if (!found.length) return []
+
+  const bare = (ror: string) => ror.replace('https://ror.org/', '')
+  const existing = await req.payload.find({
+    collection: 'organizations',
+    where: { ror_id: { in: found.flatMap(({ ror }) => [ror, bare(ror)]) } },
+    depth: 0,
+    pagination: false,
+    select: { ror_id: true },
+    overrideAccess: false,
+    req,
+  })
+  const here = new Set(existing.docs.map(({ ror_id }) => ror_id && bare(ror_id)))
+  return found.map((organization) => ({ ...organization, here: here.has(bare(organization.ror)) }))
 }
 
 export interface PaperCandidate {

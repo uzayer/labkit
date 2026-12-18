@@ -2,7 +2,13 @@ import { addDataAndFileToRequest, type Endpoint, type PayloadRequest } from 'pay
 
 import { hasPermission } from '../utilities/checkPermission'
 import { addPublicationByDoi } from './add-by-doi'
-import { lookupOrcid, lookupRor, searchPapers, unlinkedVenueNames } from './lookups'
+import {
+  lookupOrcid,
+  lookupRor,
+  searchOrganizations,
+  searchPapers,
+  unlinkedVenueNames,
+} from './lookups'
 
 /** A lookup for a box on a new record, open to whoever may create that record. */
 const lookup = (path: string, handler: (req: PayloadRequest) => Promise<Response>): Endpoint => ({
@@ -17,7 +23,7 @@ const lookup = (path: string, handler: (req: PayloadRequest) => Promise<Response
   },
 })
 
-const refuse = (error: string, status: 400 | 404) => Response.json({ error }, { status })
+const refuse = (error: string, status: 400 | 404 | 502) => Response.json({ error }, { status })
 
 /** Backs the ORCID box on a new person (admin/AddByOrcid.tsx). */
 const fromOrcid = lookup('/labkit/team/from-orcid', async (req) => {
@@ -63,7 +69,7 @@ const addByDoi: Endpoint = {
   },
 }
 
-/** Backs the ROR box on a new Organization (admin/AddByRor.tsx). */
+/** Backs the box on a new Organization once ROR's record is known (admin/AddByRor.tsx). */
 const fromRor = lookup('/labkit/organizations/from-ror', async (req) => {
   const result = await lookupRor(req, String(req.data?.ror ?? ''))
   if (result === 'invalid') {
@@ -76,6 +82,17 @@ const fromRor = lookup('/labkit/organizations/from-ror', async (req) => {
     )
   }
   return Response.json(result)
+})
+
+/** Backs the box on a new Organization when a name is typed (admin/AddByRor.tsx). */
+const searchByName = lookup('/labkit/organizations/search', async (req) => {
+  const name = String(req.data?.name ?? '').trim()
+  if (!name) return refuse('Type the organization’s name.', 400)
+  const organizations = await searchOrganizations(req, name)
+  if (organizations === 'unreachable') {
+    return refuse('ROR could not be reached. Try again, or fill in the form below.', 502)
+  }
+  return Response.json({ organizations })
 })
 
 /** Backs the DOI box when there is no DOI to paste (admin/AddByDoi.tsx). */
@@ -95,5 +112,6 @@ export const ingestionEndpoints: Endpoint[] = [
   searchByTitle,
   fromOrcid,
   fromRor,
+  searchByName,
   venueNames,
 ]
