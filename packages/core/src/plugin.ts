@@ -28,6 +28,7 @@ import { initializeRoles } from './utilities/initRoles'
 import { googleLoginActive, googleLoginPlugin } from './auth/googleLogin'
 import { labkitEditor } from './editor'
 import { localization } from './localization'
+import { applyMcp } from './mcp'
 import {
   applyTemplatePlugins,
   Banner,
@@ -72,8 +73,8 @@ const behindFeature = (collection: CollectionConfig, feature: FeatureName): Coll
  * migrations: the research collections, the LabInfo and Features globals, users and
  * roles, Media (with its WebP variants), the template's collections, globals and
  * plugins, the root rich-text editor and localization. Also adds the ingestion job,
- * default-role seeding, optional Google login, and the first-run setup wizard
- * (`/admin/onboarding`) with its dashboard checklist.
+ * default-role seeding, optional Google login, the MCP server (`/api/mcp`), and the
+ * first-run setup wizard (`/admin/onboarding`) with its dashboard checklist.
  *
  * Put it first in `plugins`, so plugins that target its collections find them. The app
  * supplies the rest: `labkitDb()`, `labkitMediaStorage()`, email, admin branding.
@@ -170,5 +171,5 @@ export const labkitPlugin =
       },
     }
 
-    return googleLoginPlugin()(await applyTemplatePlugins(withCore))
+    return applyMcp(await googleLoginPlugin()(await applyTemplatePlugins(withCore)))
   }

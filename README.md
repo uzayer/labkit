@@ -153,6 +153,10 @@ Drop `dry-run` to commit. A dry run writes the Import Run and a preview report, 
 
 > `payload run` parses argv through minimist and forwards only _positional_ args, so `--dry-run` silently vanishes. Every script takes the bare word `dry-run` instead.
 
+### Edit content from Claude (MCP)
+
+Every Lab's site has an MCP server at `/api/mcp`. In Claude, add it as a custom connector (`https://<site>/api/mcp`) and sign in with your dashboard account; only admins and editors are let in. It can find, create and update Publications, Team, News, Projects and Awards, and look up Venues, Organizations, Research Themes and Media. It can't delete, and nothing else is reachable. `packages/core/src/mcp.ts` sets this. The sign-in addresses are built from `NEXT_PUBLIC_SERVER_URL`, so that has to be the site's public URL.
+
 ## Commands
 
 ```bash

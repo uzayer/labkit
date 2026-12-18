@@ -42,6 +42,7 @@
     "@payloadcms/live-preview-react": "4.0.0-beta.15",
     "@payloadcms/next": "4.0.0-beta.15",
     "@payloadcms/plugin-form-builder": "4.0.0-beta.15",
+    "@payloadcms/plugin-mcp": "4.0.0-beta.15",
     "@payloadcms/plugin-nested-docs": "4.0.0-beta.15",
     "@payloadcms/plugin-redirects": "4.0.0-beta.15",
     "@payloadcms/plugin-search": "4.0.0-beta.15",
