@@ -1,4 +1,6 @@
 // Admin server components, referenced by path string (`@labkit/core/rsc#Name`) in the admin config.
+import './dashboard/nav-icons.scss'
+
 export { AddContent } from './dashboard/AddContent'
 export { NeedsAttention } from './dashboard/NeedsAttention'
 export { DashboardSetup } from './onboarding/DashboardSetup'
