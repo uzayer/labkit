@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { TextLink } from '@/components/site/links'
+import { MediaImage } from '@/components/site/media-image'
 import { getSite } from '@/lib/site'
 import { NEWS_TYPE_LABELS, formatNewsDate } from '@/lib/site/format'
 import { label, pageTitle } from '@/lib/site/typography'
@@ -42,12 +43,10 @@ export default async function NewsItemPage({ params }: Props) {
         <time dateTime={item.date.slice(0, 10)}>{formatNewsDate(item)}</time>
       </p>
       {photo?.url && (
-        <img
-          src={photo.url}
-          alt={photo.alt ?? ''}
-          width={photo.width ?? undefined}
-          height={photo.height ?? undefined}
-          className="mt-8 w-full max-w-3xl rounded-md"
+        <MediaImage
+          media={photo}
+          sizes="(min-width: 48rem) 48rem, 100vw"
+          className="mt-8 max-w-3xl"
         />
       )}
       <p className="mt-8 max-w-prose text-lg leading-relaxed text-pretty whitespace-pre-line">

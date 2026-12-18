@@ -151,6 +151,9 @@ function createSite(records: SiteRecords) {
 
   const mediaUrl = (value: Ref<Media>) => media(value)?.url ?? null
 
+  /** The 400px square crop for a face, or the full image where there's no such variant. */
+  const avatarUrl = (value: Ref<Media>) => media(value)?.variants?.avatar?.url ?? mediaUrl(value)
+
   // Newest first; within a year, by date where known, then title.
   const publications = [...records.publications].sort(
     (a, b) =>
@@ -175,6 +178,7 @@ function createSite(records: SiteRecords) {
     member,
     media,
     mediaUrl,
+    avatarUrl,
     venue,
     organization,
     organizationName,
