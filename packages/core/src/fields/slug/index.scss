@@ -1,18 +1,18 @@
 .slug-field-component {
-  .label-wrapper {
+  &__header {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 10px;
   }
 
-  .lock-button {
+  &__value {
     margin: 0;
-    padding-bottom: 5px;
+    overflow-wrap: anywhere;
   }
 
   &__hint {
-    margin-top: 5px;
+    margin: 5px 0 0;
     font-size: 0.75rem;
     color: var(--color-text-secondary);
   }

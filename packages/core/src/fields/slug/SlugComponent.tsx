@@ -1,104 +1,51 @@
 'use client'
-import React, { useCallback, useEffect } from 'react'
+import React, { useState } from 'react'
 import { TextFieldClientProps } from 'payload'
 
-import { useField, Button, TextInput, FieldLabel, useFormFields, useForm } from '@payloadcms/ui'
+import { Button, FieldLabel, TextInput, useDocumentInfo, useField } from '@payloadcms/ui'
 
-import { formatSlug } from './formatSlug'
 import './index.scss'
 
 type SlugComponentProps = {
   fieldToUse: string
-  checkboxFieldPath: string
 } & TextFieldClientProps
 
+/**
+ * The server builds the slug when a record is first saved (formatSlugHook), so there is
+ * nothing to fill in. It stays out of the way until someone asks to change it.
+ */
 export const SlugComponent: React.FC<SlugComponentProps> = ({
   field,
   fieldToUse,
-  checkboxFieldPath: checkboxFieldPathFromProps,
-  path,
-  readOnly: readOnlyFromProps,
+  path: pathFromProps,
+  readOnly,
 }) => {
-  const { label } = field
-
-  const checkboxFieldPath = path?.includes('.')
-    ? `${path}.${checkboxFieldPathFromProps}`
-    : checkboxFieldPathFromProps
-
-  const { value, setValue } = useField<string>({ path: path || field.name })
-
-  const { dispatchFields, getDataByPath } = useForm()
-
-  const isLocked = useFormFields(([fields]) => {
-    return fields[checkboxFieldPath]?.value as string
-  })
-
-  // Auto-generate slug when target field changes and slug is unlocked
-  const targetFieldValue = useFormFields(([fields]) => {
-    return fields[fieldToUse]?.value as string
-  })
-
-  useEffect(() => {
-    if (!isLocked && targetFieldValue) {
-      const formattedSlug = formatSlug(targetFieldValue)
-      if (value !== formattedSlug) setValue(formattedSlug)
-    } else if (!isLocked && !targetFieldValue) {
-      if (value !== '') setValue('')
-    }
-  }, [targetFieldValue, isLocked, value, setValue])
-
-  const handleGenerate = useCallback(
-    (e: React.MouseEvent<Element>) => {
-      e.preventDefault()
-
-      const targetFieldValue = getDataByPath(fieldToUse) as string
-
-      if (targetFieldValue) {
-        const formattedSlug = formatSlug(targetFieldValue)
-
-        if (value !== formattedSlug) setValue(formattedSlug)
-      } else {
-        if (value !== '') setValue('')
-      }
-    },
-    [setValue, value, fieldToUse, getDataByPath],
-  )
-
-  const handleLock = useCallback(
-    (e: React.MouseEvent<Element>) => {
-      e.preventDefault()
-
-      dispatchFields({
-        type: 'UPDATE',
-        path: checkboxFieldPath,
-        value: !isLocked,
-      })
-    },
-    [isLocked, checkboxFieldPath, dispatchFields],
-  )
+  const path = pathFromProps || field.name
+  const { value, setValue } = useField<string>({ path })
+  const { id } = useDocumentInfo()
+  const [editing, setEditing] = useState(false)
 
   return (
     <div className="field-type slug-field-component">
-      <div className="label-wrapper">
-        <FieldLabel htmlFor={`field-${path}`} label={label} />
-        {!isLocked && (
-          <Button className="lock-button" buttonStyle="ghost" onClick={handleGenerate}>
-            Generate
+      <div className="slug-field-component__header">
+        <FieldLabel htmlFor={`field-${path}`} label={field.label} />
+        {!editing && !readOnly && (
+          <Button buttonStyle="ghost" margin={false} onClick={() => setEditing(true)}>
+            Change
           </Button>
         )}
-        <Button className="lock-button" buttonStyle="ghost" onClick={handleLock}>
-          {isLocked ? 'Unlock' : 'Lock'}
-        </Button>
       </div>
-      <TextInput
-        value={value}
-        onChange={setValue}
-        path={path || field.name}
-        readOnly={Boolean(readOnlyFromProps || isLocked)}
-      />
-      {isLocked && !value && (
+      {editing ? (
+        <TextInput onChange={setValue} path={path} value={value ?? ''} />
+      ) : (
+        value && <p className="slug-field-component__value">{value}</p>
+      )}
+      {(editing || !value) && (
         <p className="slug-field-component__hint">
-          New page? Click <strong>Unlock</strong> to auto-generate from the title.
+          {editing && id && value ? 'Changing this breaks links people already have. ' : ''}
+          {editing
+            ? `Leave it empty to use the ${fieldToUse}.`
+            : `Made from the ${fieldToUse} when you save.`}
         </p>
       )}
     </div>

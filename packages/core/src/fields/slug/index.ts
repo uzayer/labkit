@@ -16,6 +16,7 @@ type Slug = (fieldToUse?: string, overrides?: Overrides) => [TextField, Checkbox
 export const slugField: Slug = (fieldToUse = 'title', overrides = {}) => {
   const { slugOverrides, checkboxOverrides, fallback } = overrides
 
+  // Only the server reads this now (formatSlugHook). The column stays, so no migration.
   const checkBoxField: CheckboxField = {
     name: 'slugLock',
     type: 'checkbox',
@@ -32,10 +33,10 @@ export const slugField: Slug = (fieldToUse = 'title', overrides = {}) => {
     name: 'slug',
     type: 'text',
     index: true,
-    label: 'Slug',
+    label: 'Web address',
     ...(slugOverrides || {}),
     hooks: {
-      // Kept this in for hook or API based updates
+      // Builds the slug for the admin form, the API and MCP alike
       beforeValidate: [formatSlugHook((data) => data[fieldToUse] || fallback?.(data))],
     },
     admin: {
@@ -46,7 +47,6 @@ export const slugField: Slug = (fieldToUse = 'title', overrides = {}) => {
           path: '@labkit/core/client#SlugComponent',
           clientProps: {
             fieldToUse,
-            checkboxFieldPath: checkBoxField.name,
           },
         },
       },

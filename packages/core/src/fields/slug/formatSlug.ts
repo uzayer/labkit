@@ -54,7 +54,9 @@ export const formatSlugHook =
     const current = data?.slug ?? originalDoc?.slug
     const locked = data?.slugLock ?? originalDoc?.slugLock
     if (operation === 'create' || sentEmpty || (!current && !locked)) {
-      const fallbackData = typeof source === 'function' ? source(data ?? {}) : data?.[source]
+      // A partial update that only empties the slug doesn't carry the title either.
+      const record = { ...originalDoc, ...data }
+      const fallbackData = typeof source === 'function' ? source(record) : record[source]
 
       if (fallbackData && typeof fallbackData === 'string') {
         const built = formatSlug(fallbackData)
