@@ -1,11 +1,12 @@
 import { mcpPlugin } from '@payloadcms/plugin-mcp'
-import type { Config } from 'payload'
+import { APIError, type CollectionBeforeOperationHook, type Config } from 'payload'
 
 import {
   FEATURE_COLLECTIONS,
   type FeatureName,
   readFeaturesForRequest,
 } from './globals/Features/features'
+import { findMediaUses, findUnusedMediaTool } from './mcpMedia'
 import { checkRole } from './utilities/checkRole'
 import { serverUrl } from './utilities/serverUrl'
 
@@ -13,14 +14,22 @@ type McpOptions = NonNullable<Parameters<typeof mcpPlugin>[0]>
 type CollectionTools = NonNullable<NonNullable<McpOptions['collections']>['publications']>['tools']
 type ToolAccess = Extract<NonNullable<CollectionTools>['find'], object>['access']
 
-/** What a Lab member can add to and edit by talking to Claude. */
-const EDITABLE = ['publications', 'team', 'news', 'projects', 'awards', 'grants', 'research-themes']
+/** The Lab's content: everything Claude can add, edit and delete. */
+const EDITABLE = [
+  'publications',
+  'team',
+  'news',
+  'projects',
+  'awards',
+  'grants',
+  'research-themes',
+  'venues',
+  'organizations',
+  'media',
+]
 
 /** The site's own words: home page, About and Join Us. */
 const EDITABLE_GLOBAL = 'lab-info'
-
-/** Records an editable one refers to by ID: Claude can look them up, not change them. */
-const LOOKUP = ['venues', 'organizations', 'media']
 
 /**
  * Every tool the MCP plugin would otherwise give each collection and global. It exposes
@@ -60,7 +69,7 @@ const featureOf = (slug: string) =>
 
 /** The user's own permission on the collection, and only while its Feature is switched on. */
 const allow =
-  (operation: 'create' | 'read' | 'update'): ToolAccess =>
+  (operation: 'create' | 'delete' | 'read' | 'update'): ToolAccess =>
   async ({ permissions, req, slug }) => {
     if (!permissions?.collections?.[slug]?.[operation]) return false
     const feature = featureOf(slug)
@@ -68,27 +77,72 @@ const allow =
   }
 
 const collectionTools = (slug: string): CollectionTools => {
-  if (EDITABLE.includes(slug)) {
-    return {
-      ...NO_COLLECTION_TOOLS,
-      count: { access: allow('read') },
-      create: { access: allow('create') },
-      find: { access: allow('read') },
-      // "Undo that": find the version before, and put it back.
-      findVersions: { access: allow('update') },
-      getCollectionSchema: { access: allow('update') },
-      restoreVersion: { access: allow('update') },
-      update: { access: allow('update') },
+  if (!EDITABLE.includes(slug)) return NO_COLLECTION_TOOLS
+  return {
+    ...NO_COLLECTION_TOOLS,
+    create: { access: allow('create') },
+    delete: {
+      access: allow('delete'),
+      description:
+        'Permanently delete one record, by ID. It cannot be restored, so get the user’s OK first.',
+    },
+    find: { access: allow('read') },
+    // "Undo that": find the version before, and put it back.
+    findVersions: { access: allow('update') },
+    getCollectionSchema: { access: allow('update') },
+    restoreVersion: { access: allow('update') },
+    update: {
+      access: allow('update'),
+      description:
+        'Update one record, by ID. For a Media file, prefer uploadReference after getUploadInstructions, or base64 for small files.',
+    },
+    ...(slug === 'media' && {
+      findUnusedMedia: { ...findUnusedMediaTool, access: allow('delete') },
+      getUploadInstructions: { access: allow('create') },
+    }),
+  }
+}
+
+/**
+ * The plugin's update and delete tools also take a `where`, which can match every record.
+ * Claude gets one record per call, and can't delete a Media file that is still in use.
+ * `overrideAccess` marks LabKit's own writes inside the same request.
+ */
+const guardMcpWrites: CollectionBeforeOperationHook = async ({
+  args,
+  collection,
+  operation,
+  overrideAccess,
+  req,
+}) => {
+  if (req.payloadAPI !== 'MCP' || overrideAccess) return args
+  if (operation !== 'update' && operation !== 'delete') return args
+
+  const id = 'id' in args ? (args.id as number | string | undefined) : undefined
+  if (id === undefined) throw new APIError(`Pass an id: ${operation} one record at a time.`, 400)
+
+  if (operation === 'delete' && collection.slug === 'media') {
+    const file = await req.payload.findByID({
+      collection: 'media',
+      id,
+      depth: 0,
+      disableErrors: true,
+      overrideAccess: false,
+      req,
+    })
+    const uses = file && (await findMediaUses(req, [file])).get(String(id))
+    if (uses) {
+      throw new APIError(`Still used by: ${uses.join(', ')}. Remove it there first.`, 409)
     }
   }
-  if (LOOKUP.includes(slug)) return { ...NO_COLLECTION_TOOLS, find: { access: allow('read') } }
-  return NO_COLLECTION_TOOLS
+  return args
 }
 
 /**
  * The MCP server at `/api/mcp`, for admins and editors who sign in with their dashboard
- * account from Claude. It acts as that user under Payload's access control and can't delete
- * anything. Runs last, so it sees (and closes) every collection and global core adds.
+ * account from Claude. It acts as that user under Payload's access control, and reaches content
+ * only: not Users, Roles or Features. Runs last, so it sees (and closes) every collection and
+ * global core adds.
  */
 export const applyMcp = async (config: Config): Promise<Config> => {
   const plugin = mcpPlugin({
@@ -118,5 +172,19 @@ export const applyMcp = async (config: Config): Promise<Config> => {
     oauth: { type: 'builtin', resource: `${serverUrl}/api/mcp` },
   })
   // The plugin finds its own options again through `config.plugins`.
-  return plugin({ ...config, plugins: [...(config.plugins ?? []), plugin] })
+  return plugin({
+    ...config,
+    collections: config.collections?.map((collection) =>
+      EDITABLE.includes(collection.slug)
+        ? {
+            ...collection,
+            hooks: {
+              ...collection.hooks,
+              beforeOperation: [guardMcpWrites, ...(collection.hooks?.beforeOperation ?? [])],
+            },
+          }
+        : collection,
+    ),
+    plugins: [...(config.plugins ?? []), plugin],
+  })
 }
