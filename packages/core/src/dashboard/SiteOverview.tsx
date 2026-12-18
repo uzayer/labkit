@@ -187,7 +187,7 @@ export async function SiteOverview({ permissions, req }: WidgetServerProps) {
                 href={`${adminRoute}/collections/${slug}/create`}
               >
                 <Plus aria-hidden size={16} />
-                Add
+                <span>Add</span>
               </a>
             )}
           </li>

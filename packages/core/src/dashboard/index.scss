@@ -61,6 +61,7 @@
 
     li {
       position: relative;
+      container-type: inline-size;
       display: flex;
       flex-direction: column;
       border: 1px solid var(--color-border);
@@ -167,6 +168,17 @@
 
     &:hover {
       background: var(--color-bg-brand-tertiary-hover);
+    }
+
+    // Too narrow for the label and the word side by side: keep only the plus.
+    @container (max-width: 220px) {
+      justify-content: center;
+      width: 32px;
+      padding: 0;
+
+      span {
+        display: none;
+      }
     }
   }
 
