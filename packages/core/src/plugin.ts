@@ -17,6 +17,7 @@ import Team from './collections/Team'
 import Users from './collections/Users'
 import Venues from './collections/Venues'
 import { labkitDashboard } from './dashboard/config'
+import { CONNECT_PATH, TO_DO_PATH } from './dashboard/paths'
 import { Features } from './globals/Features/config'
 import { type FeatureName, hiddenUnlessFeature } from './globals/Features/features'
 import { LabInfo } from './globals/LabInfo/config'
@@ -31,6 +32,7 @@ import { googleLoginActive, googleLoginPlugin } from './auth/googleLogin'
 import { labkitEditor } from './editor'
 import { localization } from './localization'
 import { applyMcp } from './mcp'
+import { searchEndpoint } from './search'
 import {
   applyTemplatePlugins,
   Banner,
@@ -108,9 +110,14 @@ export const labkitPlugin =
         },
         components: {
           ...config.admin?.components,
+          actions: ['@labkit/core/client#Search', ...(config.admin?.components?.actions ?? [])],
           afterLogin: [
             ...(config.admin?.components?.afterLogin ?? []),
             ...(googleLoginActive ? ['@labkit/core/client#GoogleLoginButton'] : []),
+          ],
+          beforeNavLinks: [
+            '@labkit/core/client#NavHome',
+            ...(config.admin?.components?.beforeNavLinks ?? []),
           ],
           providers: [
             ...(config.admin?.components?.providers ?? []),
@@ -127,6 +134,18 @@ export const labkitPlugin =
               Component: '@labkit/core/rsc#OnboardingView',
               path: ONBOARDING_PATH,
               exact: true,
+            },
+            labkitToDo: {
+              Component: '@labkit/core/rsc#ToDoView',
+              path: TO_DO_PATH,
+              exact: true,
+              meta: { title: 'To do' },
+            },
+            labkitConnect: {
+              Component: '@labkit/core/rsc#ConnectView',
+              path: CONNECT_PATH,
+              exact: true,
+              meta: { title: 'Connect your agent' },
             },
           },
         },
@@ -160,7 +179,12 @@ export const labkitPlugin =
         Roles,
       ],
       globals: [...templateGlobals, ...(config.globals ?? []), LabInfo, Features],
-      endpoints: [...(config.endpoints ?? []), ...onboardingEndpoints, ...ingestionEndpoints],
+      endpoints: [
+        ...(config.endpoints ?? []),
+        ...onboardingEndpoints,
+        ...ingestionEndpoints,
+        searchEndpoint,
+      ],
       jobs: {
         ...config.jobs,
         tasks: [...(config.jobs?.tasks ?? []), importHydrateTask],

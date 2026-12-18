@@ -1,5 +1,11 @@
 import { crossrefUrl, defaultHeaders, fetchJsonWithRetry } from './fetch'
-import { nameTokens, normalizeDoi, normalizeTitle, normalizeVenueName } from './normalize'
+import {
+  cleanText,
+  nameTokens,
+  normalizeDoi,
+  normalizeTitle,
+  normalizeVenueName,
+} from './normalize'
 
 /**
  * Crossref title and citation search with validation, after Crossref's own
@@ -62,6 +68,7 @@ export interface SearchCandidate {
   doi: string
   title: string
   year?: number
+  venue?: string
   type?: string
   score: number
   normalizedScore: number
@@ -293,6 +300,7 @@ export function scoreCandidates(
         doi: normalizeDoi(item.DOI),
         title: subtitle ? `${title}: ${subtitle}` : title,
         year,
+        venue: venues[0] && cleanText(venues[0]),
         type: item.type,
         score: item.score,
         normalizedScore: query.length > 0 ? item.score / query.length : 0,

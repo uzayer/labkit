@@ -155,9 +155,11 @@ Drop `dry-run` to commit. A dry run writes the Import Run and a preview report, 
 
 > `payload run` parses argv through minimist and forwards only _positional_ args, so `--dry-run` silently vanishes. Every script takes the bare word `dry-run` instead.
 
-### Edit content from Claude (MCP)
+### Edit content from an AI agent (MCP)
 
-Every Lab's site has an MCP server at `/api/mcp`. In Claude, add it as a custom connector (`https://<site>/api/mcp`) and sign in with your dashboard account; only admins and editors are let in. It can find, create and update Publications, Team, News, Projects and Awards, and look up Venues, Organizations, Research Themes and Media. It can't delete, and nothing else is reachable. `packages/core/src/mcp.ts` sets this. The sign-in addresses are built from `NEXT_PUBLIC_SERVER_URL`, so that has to be the site's public URL.
+Every Lab's site has an MCP server at `/api/mcp`. The dashboard's Connect your agent page (`/admin/connect`) has the steps for Claude, ChatGPT, Claude Code, Codex and Cursor. Each one signs in with your dashboard account; only admins and editors are let in. It can find, create and update Publications, Team, News, Projects, Awards, Grants and Research Themes, edit Lab Info, restore older versions, and look up Venues, Organizations and Media. It can't delete, and nothing else is reachable. `packages/core/src/mcp.ts` sets this.
+
+The sign-in addresses are built from `NEXT_PUBLIC_SERVER_URL`, so that has to be the site's public URL. Each site also needs `src/app/.well-known/oauth-protected-resource/[[...path]]/route.ts` (copy this repo's): `claude mcp login` looks for the sign-in details at the site root and fails without it.
 
 ## Commands
 

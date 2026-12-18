@@ -5,6 +5,7 @@ import { keepHistory } from '../history'
 import { listTabs } from '../../admin/tabs'
 import { personRow, personRowLabel } from '../../fields/person'
 import { provenanceFields } from '../../fields/provenance'
+import { quickStartField } from '../../fields/quickStart'
 import { relatedField } from '../../fields/related'
 import { webAddress, year } from '../../fields/validate'
 import { featuredField } from '../../fields/visibility'
@@ -45,6 +46,7 @@ const Awards: CollectionConfig = {
     pagination: { defaultLimit: 25 },
   },
   fields: [
+    quickStartField('StartAward'),
     {
       name: 'title',
       type: 'text',

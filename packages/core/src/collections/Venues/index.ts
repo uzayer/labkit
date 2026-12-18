@@ -3,6 +3,7 @@ import type { CollectionConfig } from 'payload'
 import { anyone } from '../../access/anyone'
 import { hasPermission } from '../../utilities/checkPermission'
 import { listTabs } from '../../admin/tabs'
+import { quickStartField } from '../../fields/quickStart'
 import { relatedField } from '../../fields/related'
 import { webAddress } from '../../fields/validate'
 import { warnDuplicateVenue } from './hooks/warnDuplicateVenue'
@@ -42,6 +43,7 @@ const Venues: CollectionConfig = {
     update: hasPermission('canManageContent'),
   },
   fields: [
+    quickStartField('StartVenue'),
     {
       name: 'name',
       type: 'text',

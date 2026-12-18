@@ -91,6 +91,7 @@ export async function OnboardingView({
       permissions={permissions}
       searchParams={searchParams}
       user={user ?? undefined}
+      viewActions={payload.config.admin.components?.actions}
       visibleEntities={visibleEntities}
     >
       <OnboardingWizard initial={initial} />

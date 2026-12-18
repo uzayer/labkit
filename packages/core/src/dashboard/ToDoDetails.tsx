@@ -1,0 +1,284 @@
+'use client'
+import { Button } from '@payloadcms/ui'
+import { Check } from 'lucide-react'
+import React, { useEffect, useRef, useState } from 'react'
+
+import type { Detail } from './todoData'
+import { messageOf, useSave } from './useSave'
+
+type Tab = 'papers' | 'people'
+
+const TABS = {
+  papers: { action: 'Add links', label: 'of papers can be opened', missing: 'have no link' },
+  people: { action: 'Add photos', label: 'of people have a photo', missing: 'have none' },
+}
+
+/** Papers without a link and people without a photo, drawn as gaps and filled one by one. */
+export function ToDoDetails({ papers, people }: { papers: Detail[]; people: Detail[] }) {
+  const groups = { papers, people }
+  const [fixed, setFixed] = useState<string[]>([])
+  const isGap = (detail: Detail) => !detail.ok && !fixed.includes(detail.id)
+  const [tab, setTab] = useState<Tab>(papers.some(isGap) ? 'papers' : 'people')
+  const [selected, setSelected] = useState<string | null>(null)
+  const gaps = groups[tab].filter(isGap)
+  const current = gaps.find((detail) => detail.id === selected)
+
+  /** The gap after this one, going round, so skipping never ends the list early. */
+  const next = () => gaps[(gaps.indexOf(current!) + 1) % gaps.length]!.id
+
+  const cell = (detail: Detail, children?: React.ReactNode) =>
+    isGap(detail) ? (
+      <button
+        aria-label={`Fix ${detail.label}`}
+        aria-pressed={detail === current}
+        key={detail.id}
+        onClick={() => setSelected(detail.id)}
+        tabIndex={detail === (current ?? gaps[0]) ? 0 : -1}
+        title={detail.label}
+        type="button"
+      >
+        {children}
+      </button>
+    ) : (
+      <span data-new={fixed.includes(detail.id) || undefined} key={detail.id} title={detail.label}>
+        {children}
+      </span>
+    )
+
+  return (
+    <section className="card labkit-widget" id="details">
+      <h2>Fill in the details</h2>
+      <div className="labkit-scores">
+        {(['papers', 'people'] as const).map((key) => {
+          const all = groups[key]
+          if (!all.length) return null
+          const left = all.filter(isGap).length
+          return (
+            <div data-on={tab === key || undefined} key={key}>
+              <button
+                aria-pressed={tab === key}
+                onClick={() => {
+                  setTab(key)
+                  setSelected(null)
+                }}
+                type="button"
+              >
+                <strong>
+                  {Math.floor(((all.length - left) / all.length) * 100)}
+                  <sup>%</sup>
+                </strong>
+                <span>
+                  {TABS[key].label}
+                  <small>{left ? `${left} ${TABS[key].missing}` : 'All done'}</small>
+                </span>
+              </button>
+              {left > 0 && !(current && tab === key) && (
+                <Button
+                  buttonStyle={tab === key ? 'primary' : 'secondary'}
+                  margin={false}
+                  onClick={() => {
+                    setTab(key)
+                    setSelected(all.find(isGap)!.id)
+                  }}
+                  size="large"
+                >
+                  {TABS[key].action}
+                </Button>
+              )}
+            </div>
+          )
+        })}
+      </div>
+
+      {current && (
+        <div className="labkit-job">
+          <div className="labkit-job__head">
+            <small aria-live="polite">{gaps.length} to go</small>
+            <span>
+              {gaps.length > 1 && (
+                <Button buttonStyle="ghost" margin={false} onClick={() => setSelected(next())}>
+                  Skip
+                </Button>
+              )}
+              <Button buttonStyle="ghost" margin={false} onClick={() => setSelected(null)}>
+                Stop
+              </Button>
+            </span>
+          </div>
+          <Fix
+            detail={current}
+            key={current.id}
+            onFixed={() => {
+              setSelected(gaps.length > 1 ? next() : null)
+              setFixed((ids) => [...ids, current.id])
+            }}
+            tab={tab}
+          />
+        </div>
+      )}
+
+      {gaps.length === 0 && (
+        <p className="labkit-todo__done" role="status">
+          <Check aria-hidden size={16} />
+          All done
+        </p>
+      )}
+      <Gaps className={tab === 'papers' ? 'labkit-skyline' : 'labkit-faces'}>
+        {tab === 'papers'
+          ? [...new Set(papers.map((paper) => paper.year))].map((year) => {
+              const inYear = papers.filter((paper) => paper.year === year)
+              // What was missing stays on top, so a fix doesn't shuffle the tower.
+              const tower = [...inYear.filter((p) => !p.ok), ...inYear.filter((p) => p.ok)]
+              return (
+                <div key={year}>
+                  {tower.map((paper) => cell(paper))}
+                  <small>
+                    <span>{String(year).slice(0, 2)}</span>
+                    {String(year).slice(2)}
+                  </small>
+                </div>
+              )
+            })
+          : people.map((person) =>
+              cell(
+                person,
+                person.photo ? (
+                  // oxlint-disable-next-line nextjs/no-img-element
+                  <img alt="" loading="lazy" src={person.photo} />
+                ) : (
+                  person.label
+                    .split(/\s+/)
+                    .map((word) => word[0])
+                    .filter((_, i, all) => i === 0 || i === all.length - 1)
+                ),
+              ),
+            )}
+      </Gaps>
+    </section>
+  )
+}
+
+/** One tab stop. Arrow keys move between the gaps. */
+function Gaps(props: { children: React.ReactNode; className: string }) {
+  const box = useRef<HTMLDivElement>(null)
+  return (
+    <div
+      aria-label="What’s missing"
+      className={props.className}
+      onKeyDown={(event) => {
+        const step = { ArrowDown: 1, ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1 }[event.key]
+        if (!step) return
+        event.preventDefault()
+        const buttons = [...(box.current?.querySelectorAll('button') ?? [])]
+        const at = buttons.indexOf(document.activeElement as HTMLButtonElement)
+        buttons[(at + step + buttons.length) % buttons.length]?.focus()
+      }}
+      ref={box}
+      role="group"
+    >
+      {props.children}
+    </div>
+  )
+}
+
+function Fix({ detail, onFixed, tab }: { detail: Detail; onFixed: () => void; tab: Tab }) {
+  const save = useSave()
+  const [value, setValue] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const input = useRef<HTMLInputElement>(null)
+  useEffect(() => input.current?.focus({ preventScroll: true }), [])
+
+  const run = async (change: () => Promise<unknown>) => {
+    setBusy(true)
+    setError('')
+    try {
+      await change()
+      onFixed()
+    } catch (failure) {
+      const message = messageOf(failure)
+      // Payload's own words for a DOI that is taken.
+      setError(/unique/i.test(message) ? 'Another paper here already has this DOI.' : message)
+      setBusy(false)
+    }
+  }
+
+  const addLink = () => {
+    const text = value.trim()
+    const doi = text.match(
+      /^(?:(?:https?:\/\/)?(?:dx\.)?doi\.org\/|doi:\s*)?(10\.\d{4,9}\/\S+)$/i,
+    )?.[1]
+    if (!doi && !/^https?:\/\//i.test(text)) {
+      return setError('Use a DOI like 10.1145/3313831 or a full web address.')
+    }
+    void run(() =>
+      save('PATCH', `/publications/${detail.id}`, doi ? { doi } : { externalUrl: text }),
+    )
+  }
+
+  const addPhoto = (file?: File) => {
+    if (!file) return
+    if (!file.type.startsWith('image/')) return setError('That isn’t an image. Try a JPG or PNG.')
+    void run(async () => {
+      const form = new FormData()
+      form.append('file', file)
+      form.append('_payload', JSON.stringify({ alt: detail.label }))
+      const photo = await save('POST', '/media', form)
+      await save('PATCH', `/team/${detail.id}`, { photo })
+    })
+  }
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (tab === 'papers' && !busy) addLink()
+      }}
+    >
+      <p>
+        <a href={detail.href}>{detail.label}</a>
+        {detail.year && <small>{detail.year}</small>}
+      </p>
+      <div className="labkit-job__field">
+        {tab === 'papers' ? (
+          <>
+            <input
+              aria-invalid={Boolean(error) || undefined}
+              aria-label={`DOI or link for ${detail.label}`}
+              autoComplete="off"
+              onChange={(event) => {
+                setValue(event.target.value)
+                setError('')
+              }}
+              placeholder="Paste a DOI or link"
+              readOnly={busy}
+              ref={input}
+              type="text"
+              value={value}
+            />
+            <Button disabled={busy || !value.trim()} margin={false} type="submit">
+              {busy ? 'Saving' : 'Save'}
+            </Button>
+          </>
+        ) : (
+          <label className="labkit-job__file" data-busy={busy || undefined}>
+            <input
+              accept="image/*"
+              aria-label={`Choose a photo of ${detail.label}`}
+              disabled={busy}
+              onChange={(event) => addPhoto(event.target.files?.[0])}
+              ref={input}
+              type="file"
+            />
+            {busy ? 'Saving' : 'Choose a photo'}
+          </label>
+        )}
+      </div>
+      {error && (
+        <small className="labkit-job__error" role="alert">
+          {error}
+        </small>
+      )}
+    </form>
+  )
+}

@@ -5,6 +5,7 @@ import type { DataFromCollectionSlug } from 'payload'
 export type Award = DataFromCollectionSlug<'awards'>
 export type Grant = DataFromCollectionSlug<'grants'>
 export type ImportRun = DataFromCollectionSlug<'import-runs'>
+export type Media = DataFromCollectionSlug<'media'>
 export type Organization = DataFromCollectionSlug<'organizations'>
 export type Page = DataFromCollectionSlug<'pages'>
 export type Post = DataFromCollectionSlug<'posts'>

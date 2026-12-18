@@ -24,6 +24,7 @@ import {
   OverviewField,
   PreviewField,
 } from '@payloadcms/plugin-seo/fields'
+import { quickStartField } from '../../fields/quickStart'
 import { slugField } from '../../fields/slug'
 import { Breadcrumb } from '@payloadcms/plugin-nested-docs/types'
 import { listTabs } from '../../admin/tabs'
@@ -91,6 +92,7 @@ export const createProjects = ({
   },
   defaultSort: 'title',
   fields: [
+    quickStartField('StartProject'),
     // Title at top for visibility
     {
       name: 'title',

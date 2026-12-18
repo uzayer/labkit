@@ -26,13 +26,18 @@
   }
 }
 
-.labkit-doi {
+.labkit-quick-start {
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 16px 20px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-medium);
+
+  // Payload's own gap between fields. Tabs bring theirs.
+  &:not(:has(+ .tabs-field)) {
+    margin-bottom: var(--spacing-field);
+  }
 
   h3,
   p {
@@ -53,8 +58,118 @@
     align-items: center;
     gap: 8px;
 
-    > :first-child {
-      flex: 1;
+    @media (max-width: 600px) {
+      flex-direction: column;
+      align-items: flex-start;
     }
+  }
+
+  // Without a min-width, a long name in a select pushes the button out of the box.
+  &__control {
+    flex: 1;
+    min-width: 0;
+
+    @media (max-width: 600px) {
+      width: 100%;
+    }
+  }
+
+  &__papers {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 8px 0;
+      border-top: 1px solid var(--color-border);
+    }
+
+    small {
+      display: block;
+      color: var(--color-text-secondary);
+    }
+  }
+
+  .labkit-quick-start__error {
+    color: var(--color-text-danger);
+  }
+}
+
+.labkit-search-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px 0 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-bg-transparent-hover);
+    color: var(--color-text);
+  }
+
+  kbd {
+    font-family: inherit;
+    font-size: 0.6875rem;
+  }
+
+  // A touch screen has no ⌘, and the header has little room.
+  @media (max-width: 600px) {
+    padding: 0 2px;
+
+    span,
+    kbd {
+      display: none;
+    }
+  }
+}
+
+// Everything inside wears Payload's `cmd-palette__*` classes (admin/Search.tsx).
+.labkit-search {
+  width: min(640px, 92vw);
+  max-width: none;
+  max-height: none;
+  margin: 12vh auto auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  // A dialog clips by default, which cuts the panel's shadow at the corners.
+  overflow: visible;
+  white-space: normal;
+
+  &::backdrop {
+    background: rgb(0 0 0 / 40%);
+  }
+
+  .cmd-palette__results {
+    overscroll-behavior: contain;
+  }
+
+  .cmd-palette__option {
+    // Keeps the group's name in view above its first option.
+    scroll-margin-top: 32px;
+    text-decoration: none;
+
+    small {
+      flex: 0 1 auto;
+      max-width: 45%;
+      font-size: inherit;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--color-text-secondary);
+    }
+  }
+
+  .cmd-palette__footer {
+    justify-content: space-between;
   }
 }

@@ -6,6 +6,7 @@ import { isAdminHidden } from '../../access/isAdmin'
 import { listTabs } from '../../admin/tabs'
 import { personRow, personRowLabel } from '../../fields/person'
 import { provenanceFields } from '../../fields/provenance'
+import { quickStartField } from '../../fields/quickStart'
 import { relatedField } from '../../fields/related'
 import { webAddress, year } from '../../fields/validate'
 import { displayInWebsiteField, featuredField } from '../../fields/visibility'
@@ -53,14 +54,7 @@ const Publications: CollectionConfig = {
     group: 'Content',
   },
   fields: [
-    {
-      name: 'addByDoi',
-      type: 'ui',
-      admin: {
-        components: { Field: '@labkit/core/client#AddByDoi' },
-        condition: (_data, _siblingData, { operation }) => operation === 'create',
-      },
-    },
+    quickStartField('AddByDoi', 'addByDoi'),
     {
       type: 'tabs',
       tabs: [

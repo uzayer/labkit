@@ -4,7 +4,7 @@ import { getOnboardingStatus } from '../onboarding/status'
 
 /**
  * The dashboard answers "is our site in good shape, and what should I do about it?": what
- * visitors see, what to fix, what changed, and how to edit it from Claude (see mcp.ts).
+ * visitors see, what to fix, what changed, and how to edit it from an AI agent (see mcp.ts).
  * Anyone can rearrange their own copy, which Payload saves in their preferences.
  */
 export const labkitDashboard = (dashboard?: DashboardConfig): DashboardConfig => ({
@@ -18,7 +18,7 @@ export const labkitDashboard = (dashboard?: DashboardConfig): DashboardConfig =>
     },
     {
       slug: 'labkit-attention',
-      label: 'Needs attention',
+      label: 'To do',
       Component: '@labkit/core/rsc#NeedsAttention',
       minWidth: 'small',
     },
@@ -30,7 +30,7 @@ export const labkitDashboard = (dashboard?: DashboardConfig): DashboardConfig =>
     },
     {
       slug: 'labkit-claude',
-      label: 'Edit by asking Claude',
+      label: 'Connect your agent',
       Component: '@labkit/core/rsc#EditWithClaude',
       minWidth: 'small',
     },

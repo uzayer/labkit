@@ -4,6 +4,7 @@ import { anyone } from '../../access/anyone'
 import { hasPermission } from '../../utilities/checkPermission'
 import { provenanceFields } from '../../fields/provenance'
 import { listTabs } from '../../admin/tabs'
+import { quickStartField } from '../../fields/quickStart'
 import { relatedField } from '../../fields/related'
 import { webAddress } from '../../fields/validate'
 import { warnDuplicateOrganization } from './hooks/warnDuplicateOrganization'
@@ -44,6 +45,7 @@ const Organizations: CollectionConfig = {
     update: hasPermission('canManageContent'),
   },
   fields: [
+    quickStartField('AddByRor'),
     { name: 'name', type: 'text', required: true },
     {
       type: 'row',

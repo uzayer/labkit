@@ -21,6 +21,8 @@ export function parseOrcidId(raw: string): string | null {
 
 export interface OrcidEmployment {
   organization: string
+  /** Its full ROR ID, when ORCID identifies the organization by one. */
+  ror?: string
   department?: string
   roleTitle?: string
   city?: string
@@ -63,6 +65,10 @@ interface OrcidEmploymentSummary {
   organization?: {
     name?: string | null
     address?: { city?: string | null; country?: string | null } | null
+    'disambiguated-organization'?: {
+      'disambiguated-organization-identifier'?: string | null
+      'disambiguation-source'?: string | null
+    } | null
   } | null
 }
 
@@ -113,9 +119,14 @@ export async function fetchOrcidProfile(orcid: string): Promise<OrcidProfile | n
       const organization = text(summary?.organization?.name)
       if (!summary || !organization) return []
       const endYear = year(summary['end-date'])
+      const identified = summary.organization?.['disambiguated-organization']
       return [
         {
           organization,
+          ror:
+            identified?.['disambiguation-source'] === 'ROR'
+              ? text(identified['disambiguated-organization-identifier'])
+              : undefined,
           department: text(summary['department-name']),
           roleTitle: text(summary['role-title']),
           city: text(summary.organization?.address?.city),

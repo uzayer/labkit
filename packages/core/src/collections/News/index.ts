@@ -4,6 +4,7 @@ import { anyone } from '../../access/anyone'
 import { selectDatePrecision } from '../../hooks/selectDatePrecision'
 import { keepHistory } from '../history'
 import { hasPermission } from '../../utilities/checkPermission'
+import { quickStartField } from '../../fields/quickStart'
 import { slugField } from '../../fields/slug'
 import { provenanceFields } from '../../fields/provenance'
 import { datePrecisionField, preciseDateAdmin } from '../../fields/datePrecision'
@@ -49,6 +50,7 @@ const News: CollectionConfig = {
   },
   defaultSort: '-date',
   fields: [
+    quickStartField('StartNews'),
     {
       name: 'title',
       type: 'text',

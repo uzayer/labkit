@@ -3,6 +3,7 @@ import type { DefaultCellComponentProps } from 'payload'
 import { Pill } from '@payloadcms/ui'
 import React from 'react'
 
+import { formatPreciseDate } from '../utilities/preciseDate'
 import { type PersonRowData, usePeople } from './usePeople'
 import './index.scss'
 
@@ -20,17 +21,7 @@ export const FeaturedCell = ({ cellData }: DefaultCellComponentProps) =>
 /** Prints only as much of a date as was recorded. Its collection needs `selectDatePrecision`. */
 export function PreciseDateCell({ cellData, rowData }: DefaultCellComponentProps) {
   if (!cellData) return null
-  const precision = rowData?.datePrecision
-  return (
-    <span>
-      {new Date(String(cellData)).toLocaleDateString('en', {
-        day: precision === 'day' ? 'numeric' : undefined,
-        month: precision === 'day' || precision === 'month' ? 'short' : undefined,
-        timeZone: 'UTC',
-        year: 'numeric',
-      })}
-    </span>
-  )
+  return <span>{formatPreciseDate(String(cellData), rowData?.datePrecision)}</span>
 }
 
 const SHOWN = 3

@@ -56,10 +56,11 @@
 
   &__cards {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
     gap: 12px;
 
     li {
+      position: relative;
       display: flex;
       flex-direction: column;
       border: 1px solid var(--color-border);
@@ -89,7 +90,7 @@
     }
 
     strong {
-      font-size: 1.75rem;
+      font-size: 2rem;
       font-weight: 600;
       line-height: 1.2;
       font-variant-numeric: tabular-nums;
@@ -102,14 +103,71 @@
     gap: 8px;
   }
 
+  // A quiet sketch of the number above it: years as bars, people as faces.
+  &__shape {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 36px;
+    margin: 4px 0;
+    font-size: 0.75rem;
+
+    i {
+      flex: 1;
+      max-width: 14px;
+      border-radius: 2px 2px 0 0;
+      background: var(--color-icon-secondary);
+    }
+
+    b {
+      min-width: 0;
+      height: 8px;
+      margin-block: auto;
+      border-radius: 4px;
+      background: var(--color-icon-secondary);
+
+      &[data-rest] {
+        background: var(--color-border);
+      }
+    }
+
+    img {
+      width: 32px;
+      height: 32px;
+      border: 2px solid var(--color-bg);
+      border-radius: 50%;
+      object-fit: cover;
+
+      & + img {
+        margin-left: -11px;
+      }
+    }
+
+    span {
+      align-self: center;
+      margin-left: 3px;
+      color: var(--color-text-secondary);
+    }
+  }
+
   // Two classes, to win over the card links above.
   &__cards &__add {
+    position: absolute;
+    top: 8px;
+    right: 8px;
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 8px 16px;
-    border-top: 1px solid var(--color-border);
+    min-height: 32px;
+    padding: 0 12px;
+    border-radius: var(--radius-medium);
+    background: var(--color-bg-brand-tertiary);
     color: var(--color-text-brand);
+    font-weight: 600;
+
+    &:hover {
+      background: var(--color-bg-brand-tertiary-hover);
+    }
   }
 
   &__rows {
@@ -143,6 +201,10 @@
       flex: none;
     }
 
+    &--tight a {
+      padding: 6px 0;
+    }
+
     @media (max-width: 768px) {
       a:has(small) {
         flex-direction: column;
@@ -152,14 +214,32 @@
     }
   }
 
-  &__copy {
-    display: flex;
-    flex-wrap: wrap;
+  &--strip {
+    flex-flow: row wrap;
     align-items: center;
-    gap: 12px;
 
-    code {
-      overflow-wrap: anywhere;
+    svg {
+      flex: none;
+    }
+
+    div {
+      display: flex;
+      flex: 1 1 260px;
+      flex-direction: column;
+      gap: 4px;
+    }
+  }
+
+  &__button {
+    padding: 7px 16px;
+    border: 1px solid var(--color-border-control);
+    border-radius: var(--radius-medium);
+    color: var(--color-text);
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:hover {
+      background: var(--color-bg-hover);
     }
   }
 }

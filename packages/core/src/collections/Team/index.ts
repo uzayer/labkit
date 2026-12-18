@@ -3,6 +3,7 @@ import type { CollectionConfig, Where } from 'payload'
 import { anyone } from '../../access/anyone'
 import { keepHistory } from '../history'
 import { listTabs } from '../../admin/tabs'
+import { quickStartField } from '../../fields/quickStart'
 import { slugField } from '../../fields/slug'
 import { relatedField } from '../../fields/related'
 import { webAddress, year } from '../../fields/validate'
@@ -59,6 +60,7 @@ const Team: CollectionConfig = {
     group: 'Content',
   },
   fields: [
+    quickStartField('AddByOrcid'),
     {
       type: 'tabs',
       tabs: [
