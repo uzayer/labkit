@@ -74,7 +74,13 @@ function relationId(value: unknown): string | undefined {
 
 export async function loadPublicationIndexes(payload: Payload): Promise<PublicationIndexes> {
   const [teamDocs, orgDocs, venueDocs, publicationDocs] = await Promise.all([
-    payload.find({ collection: 'team', pagination: false, overrideAccess: true }),
+    // Team's default sort is for the admin list; matching keeps its own order.
+    payload.find({
+      collection: 'team',
+      pagination: false,
+      overrideAccess: true,
+      sort: '-createdAt',
+    }),
     payload.find({ collection: 'organizations', pagination: false, overrideAccess: true }),
     payload.find({ collection: 'venues', pagination: false, overrideAccess: true }),
     payload.find({

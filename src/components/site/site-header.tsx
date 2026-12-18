@@ -23,7 +23,7 @@ export function mainNav(site: Site): NavItem[] {
 }
 
 export function SiteHeader({ site }: { site: Site }) {
-  const logo = site.mediaUrl(site.labInfo.logo)
+  const logo = site.logoUrl
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
       <div className="relative container flex h-16 items-center justify-between gap-6">

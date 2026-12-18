@@ -26,7 +26,9 @@ import {
 } from '@payloadcms/plugin-seo/fields'
 import { slugField } from '../../fields/slug'
 import { Breadcrumb } from '@payloadcms/plugin-nested-docs/types'
-import { isValidExternalHttpUrl } from '../../utilities/validation'
+import { listTabs } from '../../admin/tabs'
+import { webAddress } from '../../fields/validate'
+import { featuredField } from '../../fields/visibility'
 
 export interface ProjectsOptions {
   /** Lexical blocks a Project's content can embed. The site renders them, so it supplies them. */
@@ -52,11 +54,23 @@ export const createProjects = ({
     create: hasPermission('canManageContent'),
     delete: hasPermission('canManageContent'),
     read: authenticatedOrPublished,
+    readVersions: hasPermission('canManageContent'),
     update: hasPermission('canManageContent'),
   },
   admin: {
-    defaultColumns: ['title', 'status', 'featured', 'startDate'],
-    group: 'Research',
+    components: {
+      beforeListTable: listTabs([
+        { label: 'All' },
+        { label: 'Ongoing', where: [{ status: { equals: 'ongoing' } }] },
+        { label: 'Completed', where: [{ status: { equals: 'completed' } }] },
+        { label: 'On the home page', where: [{ featured: { equals: true } }] },
+        { label: 'Drafts', where: [{ _status: { equals: 'draft' } }] },
+      ]),
+    },
+    defaultColumns: ['title', 'status', 'teamMembers', 'featured', '_status'],
+    pagination: { defaultLimit: 25 },
+    useAsThumbnail: 'heroImage',
+    group: 'Content',
     ...(previewURL && {
       livePreview: {
         url: ({ data, locale }) =>
@@ -75,6 +89,7 @@ export const createProjects = ({
     }),
     useAsTitle: 'title',
   },
+  defaultSort: 'title',
   fields: [
     // Title at top for visibility
     {
@@ -94,16 +109,14 @@ export const createProjects = ({
             {
               name: 'localName',
               type: 'text',
-              admin: {
-                description:
-                  "Name in the lab's local language (e.g., Bengali), used as the visual headline on project cards",
-              },
+              label: 'Name in your own language',
+              admin: { description: 'Printed large on the project card, like a name in Bengali.' },
             },
             {
               name: 'abstract',
               type: 'textarea',
               admin: {
-                description: 'Brief project description for cards and listings',
+                description: 'A short paragraph, for cards and search results.',
                 rows: 3,
               },
             },
@@ -111,7 +124,7 @@ export const createProjects = ({
               name: 'heroImage',
               type: 'upload',
               relationTo: 'media',
-              label: 'Featured Image',
+              label: 'Main image',
             },
             {
               type: 'row',
@@ -122,7 +135,7 @@ export const createProjects = ({
                   index: true,
                   admin: {
                     width: '50%',
-                    date: { pickerAppearance: 'dayOnly' },
+                    date: { displayFormat: 'd MMMM yyyy', pickerAppearance: 'dayOnly' },
                   },
                 },
                 {
@@ -131,7 +144,7 @@ export const createProjects = ({
                   index: true,
                   admin: {
                     width: '50%',
-                    date: { pickerAppearance: 'dayOnly' },
+                    date: { displayFormat: 'd MMMM yyyy', pickerAppearance: 'dayOnly' },
                     condition: (data) => data?.status === 'completed',
                   },
                 },
@@ -139,18 +152,11 @@ export const createProjects = ({
             },
             {
               name: 'externalUrl',
-              label: 'Project URL',
+              label: 'Project website',
               type: 'text',
-              validate: (value) => {
-                if (!value) return true
-
-                return (
-                  isValidExternalHttpUrl(value) ||
-                  'Project URL must be a valid http:// or https:// URL.'
-                )
-              },
+              validate: webAddress(),
               admin: {
-                description: 'External website, repository, or demo link',
+                placeholder: 'https://',
               },
             },
           ],
@@ -158,34 +164,25 @@ export const createProjects = ({
 
         // TAB 2: Team & Funding - "Who and how?"
         {
-          label: 'Team & Funding',
+          label: 'People & funding',
           fields: [
             {
               name: 'teamMembers',
               type: 'relationship',
               relationTo: 'team',
               hasMany: true,
-              admin: {
-                description: 'Lab members contributing to this project',
-              },
             },
             {
               name: 'grants',
               type: 'relationship',
               relationTo: 'grants',
               hasMany: true,
-              admin: {
-                description: 'Grants funding this project',
-              },
             },
             {
               name: 'themes',
               type: 'relationship',
               relationTo: 'research-themes',
               hasMany: true,
-              admin: {
-                description: 'Research themes this project belongs to',
-              },
             },
           ],
         },
@@ -199,25 +196,19 @@ export const createProjects = ({
               type: 'relationship',
               relationTo: 'publications',
               hasMany: true,
-              admin: {
-                description: 'Publications from this project',
-              },
             },
             {
               name: 'awards',
               type: 'relationship',
               relationTo: 'awards',
               hasMany: true,
-              admin: {
-                description: 'Awards received by this project',
-              },
             },
           ],
         },
 
         // TAB 4: Content - detailed write-up
         {
-          label: 'Content',
+          label: 'Write-up',
           fields: [
             {
               name: 'content',
@@ -246,7 +237,9 @@ export const createProjects = ({
         // TAB 5: SEO
         {
           name: 'meta',
-          label: 'SEO',
+          label: 'Search & sharing',
+          description:
+            'How the project looks in Google and when its link is shared. Left empty, the title and abstract are used.',
           fields: [
             OverviewField({
               titlePath: 'meta.title',
@@ -269,6 +262,7 @@ export const createProjects = ({
     // SIDEBAR - Essential status/visibility controls only
     {
       name: 'status',
+      label: 'Progress',
       type: 'select',
       index: true,
       defaultValue: 'ongoing',
@@ -280,20 +274,13 @@ export const createProjects = ({
         position: 'sidebar',
       },
     },
-    {
-      name: 'featured',
-      type: 'checkbox',
-      index: true,
-      defaultValue: false,
-      admin: {
-        description: 'Show on homepage',
-        position: 'sidebar',
-      },
-    },
+    featuredField({ index: true }),
     {
       name: 'publishedAt',
       type: 'date',
       admin: {
+        // Set on publishing. Nothing to fill in on a draft.
+        condition: (data) => Boolean(data?.publishedAt),
         position: 'sidebar',
         date: { pickerAppearance: 'dayAndTime' },
       },

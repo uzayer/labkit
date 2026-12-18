@@ -1,4 +1,4 @@
-import type { FieldHook } from 'payload'
+import type { CollectionSlug, FieldHook, PayloadRequest } from 'payload'
 
 // Latin letters NFKD doesn't decompose into a base letter plus an accent.
 const LATIN_EXTRAS: Record<string, string> = {
@@ -38,14 +38,46 @@ export const formatSlug = (val: string): string =>
 
 type SlugSource = string | ((data: Record<string, unknown>) => unknown)
 
+/** `slug`, or `slug-2`, `slug-3`… when another record in the collection already has it. */
+async function freeSlug(
+  slug: string,
+  collection: string,
+  ownId: number | string | undefined,
+  req: PayloadRequest,
+): Promise<string> {
+  for (let n = 1; ; n++) {
+    const candidate = n === 1 ? slug : `${slug}-${n}`
+    const { totalDocs } = await req.payload.count({
+      collection: collection as CollectionSlug,
+      overrideAccess: true,
+      req,
+      where: {
+        and: [
+          { slug: { equals: candidate } },
+          ...(ownId === undefined ? [] : [{ id: { not_equals: ownId } }]),
+        ],
+      },
+    })
+    if (totalDocs === 0) return candidate
+  }
+}
+
 export const formatSlugHook =
   (source: SlugSource): FieldHook =>
-  ({ data, operation, originalDoc, value }) => {
-    if (typeof value === 'string' && SLUG_FORM.test(value)) return value
+  async ({ collection, data, operation, originalDoc, req, value }) => {
+    // When a record is duplicated, `originalDoc` is the one being copied, not this one.
+    const stored = operation === 'update' ? originalDoc : undefined
+    // A stored slug never moves, even if another record shares it.
+    if (value && value === stored?.slug) return value
+
+    const free = (slug: string) =>
+      collection ? freeSlug(slug, collection.slug, stored?.id, req) : slug
+
+    if (typeof value === 'string' && SLUG_FORM.test(value)) return free(value)
 
     // An empty or unusable slug (the admin form sends '') falls through to the fallback.
     const own = typeof value === 'string' ? formatSlug(value) : ''
-    if (own) return own
+    if (own) return free(own)
 
     // On update, rebuild only when the slug was sent empty or the record has no slug
     // and is unlocked, so editing a title never moves a locked slug. A partial API
@@ -54,11 +86,13 @@ export const formatSlugHook =
     const current = data?.slug ?? originalDoc?.slug
     const locked = data?.slugLock ?? originalDoc?.slugLock
     if (operation === 'create' || sentEmpty || (!current && !locked)) {
-      const fallbackData = typeof source === 'function' ? source(data ?? {}) : data?.[source]
+      // A partial update that only empties the slug doesn't carry the title either.
+      const record = { ...originalDoc, ...data }
+      const fallbackData = typeof source === 'function' ? source(record) : record[source]
 
       if (fallbackData && typeof fallbackData === 'string') {
         const built = formatSlug(fallbackData)
-        if (built) return built
+        if (built) return free(built)
       }
     }
 

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 
 import { Credits } from '@/components/site/credits'
 import { OutLink } from '@/components/site/links'
+import { MediaImage } from '@/components/site/media-image'
 import { PageHeader } from '@/components/site/page-header'
 import { PublicationList } from '@/components/site/publication-list'
 import { RichText, hasContent } from '@/components/site/rich-text'
@@ -87,13 +88,7 @@ export default async function ProjectPage({ params }: Props) {
 
       {image?.url && (
         <div className="container pb-12">
-          <img
-            src={image.url}
-            alt={image.alt ?? ''}
-            width={image.width ?? undefined}
-            height={image.height ?? undefined}
-            className="w-full max-w-5xl rounded-md"
-          />
+          <MediaImage media={image} sizes="(min-width: 64rem) 64rem, 100vw" className="max-w-5xl" />
         </div>
       )}
 

@@ -41,6 +41,8 @@ The distinction is intentional: use a role check for a stable administrative ide
 
 Versioned public collections such as Pages, Posts, and Projects use `authenticatedOrPublished`: unauthenticated readers see published documents, while authenticated users may read drafts.
 
+Old versions are never public. Every versioned collection and global sets `readVersions` to `canManageContent`, because Payload otherwise lets anyone who can read a record read what it used to say.
+
 Other research collections define their own public-read behavior. Their collection configuration is authoritative.
 
 ### Content writes

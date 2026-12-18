@@ -89,11 +89,13 @@ Citation segmentation optionally uses Gemini when `GEMINI_API_KEY` is set, and *
 
 Collections are grouped so the Payload admin reads as a deliberate dashboard rather than an alphabetical dump.
 
-| Group              | Collections                                                  | Written by ingestion?                                                       |
-| ------------------ | ------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| **Research**       | Publications, Projects, Team, Grants, Awards, ResearchThemes | Publications yes; Team read-and-create-only for co-authors; the rest manual |
-| **Reference Data** | Venues, Organizations                                        | Yes, gated on a safe external identifier (ISSN / OpenAlex Source ID / ROR)  |
-| **Import**         | ImportRuns, ReviewItems                                      | Bookkeeping, written even on a dry run                                      |
+| Group       | Collections                                        | Written by ingestion?                                                                           |
+| ----------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| **Content** | Publications, Team, News, Projects, Awards, Grants | Publications yes; Team read-and-create-only for co-authors; the rest manual                     |
+| **Library** | ResearchThemes, Venues, Organizations, Media       | Venues and Organizations, gated on a safe external identifier (ISSN / OpenAlex Source ID / ROR) |
+| **Admin**   | ImportRuns, ReviewItems, Users, form submissions   | ImportRuns and ReviewItems: bookkeeping, written even on a dry run                              |
+
+Roles and the page-builder template's collections and globals are left out of the sidebar, but still open at their own admin URLs.
 
 Globals: **ThemeConfig**, **Header**, **Footer**, **PageConfig**, **LabInfo**.
 
@@ -108,7 +110,7 @@ Two properties are load-bearing:
 
 This runs LabKit's own repo with its default site, which is the way to try it or work on LabKit itself. A real Lab gets its own site repo with LabKit pinned inside it as a git submodule, so the Lab owns its pages and decides when to take LabKit updates: see [A Lab's site repo](docs/guides/lab-site-repo.md).
 
-Requires **Node ≥ 24** and **Bun 1.4.2**. Local development uses an ignored SQLite file; production uses Turso. Bun installs dependencies; Node runs the application.
+Requires **Node 24.22.3 or a later 24.x** (Payload's minimum) and **Bun 1.4.2**. Local development uses an ignored SQLite file; production uses Turso. Bun installs dependencies; Node runs the application.
 
 ```bash
 git clone git@github.com:uzayer/labkit.git
@@ -127,7 +129,7 @@ Open `/admin` and create the first user, who is always an admin. LabKit then ope
 2. **Lab info:** name, short name, headline, description, contact email, location and logo.
 3. **Features:** which modules the site shows. Grants and Awards start off.
 4. **The first Import Run**, from the PI's ORCID record. Nothing is preselected, because an ORCID record covers a career, not a Lab. Filter by year, tick the Lab's works, and the page shows progress while LabKit hydrates them.
-5. **Done:** view the site, built from the Lab's records, Lab Info and Features. The dashboard then keeps a checklist of what's left (Team photos, Research Themes, the review queue), which empties as the work gets done.
+5. **Done:** view the site, built from the Lab's records, Lab Info and Features. The dashboard's **Needs attention** card then lists what's left (Team photos, Research Themes, the review queue), and empties as the work gets done.
 
 ### Demo data
 
@@ -152,6 +154,10 @@ bun run payload -- run scripts/ingestion/import-orcid.ts 0000-0002-1825-0097 dry
 Drop `dry-run` to commit. A dry run writes the Import Run and a preview report, so you can see exactly what would happen before it touches content.
 
 > `payload run` parses argv through minimist and forwards only _positional_ args, so `--dry-run` silently vanishes. Every script takes the bare word `dry-run` instead.
+
+### Edit content from Claude (MCP)
+
+Every Lab's site has an MCP server at `/api/mcp`. In Claude, add it as a custom connector (`https://<site>/api/mcp`) and sign in with your dashboard account; only admins and editors are let in. It can find, create and update Publications, Team, News, Projects and Awards, and look up Venues, Organizations, Research Themes and Media. It can't delete, and nothing else is reachable. `packages/core/src/mcp.ts` sets this. The sign-in addresses are built from `NEXT_PUBLIC_SERVER_URL`, so that has to be the site's public URL.
 
 ## Commands
 

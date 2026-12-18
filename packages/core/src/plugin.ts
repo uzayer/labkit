@@ -16,9 +16,11 @@ import Roles from './collections/Roles'
 import Team from './collections/Team'
 import Users from './collections/Users'
 import Venues from './collections/Venues'
+import { labkitDashboard } from './dashboard/config'
 import { Features } from './globals/Features/config'
 import { type FeatureName, hiddenUnlessFeature } from './globals/Features/features'
 import { LabInfo } from './globals/LabInfo/config'
+import { ingestionEndpoints } from './ingestion/endpoints'
 import { importHydrateTask } from './ingestion/jobs/import-hydrate'
 import { onboardingEndpoints } from './onboarding/endpoints'
 import { ONBOARDING_PATH } from './onboarding/status'
@@ -28,6 +30,7 @@ import { initializeRoles } from './utilities/initRoles'
 import { googleLoginActive, googleLoginPlugin } from './auth/googleLogin'
 import { labkitEditor } from './editor'
 import { localization } from './localization'
+import { applyMcp } from './mcp'
 import {
   applyTemplatePlugins,
   Banner,
@@ -37,11 +40,14 @@ import {
   templateGlobals,
 } from './template'
 import { generatePreviewPath } from './utilities/generatePreviewPath'
+import { type HiddenFields, hideFields } from './utilities/hideFields'
 import { serverUrl } from './utilities/serverUrl'
 
 export interface LabkitPluginOptions {
   /** Absolute path for Media uploads when no storage adapter handles them. Defaults to `<cwd>/public/media`. */
   mediaStaticDir?: string
+  /** Fields this Lab's site doesn't use, left out of the admin. See utilities/hideFields.ts. */
+  hiddenFields?: HiddenFields
 }
 
 const jobsAccess: JobsConfig['access'] = {
@@ -72,8 +78,8 @@ const behindFeature = (collection: CollectionConfig, feature: FeatureName): Coll
  * migrations: the research collections, the LabInfo and Features globals, users and
  * roles, Media (with its WebP variants), the template's collections, globals and
  * plugins, the root rich-text editor and localization. Also adds the ingestion job,
- * default-role seeding, optional Google login, and the first-run setup wizard
- * (`/admin/onboarding`) with its dashboard checklist.
+ * default-role seeding, optional Google login, the MCP server (`/api/mcp`), and the
+ * first-run setup wizard (`/admin/onboarding`) with its dashboard checklist.
  *
  * Put it first in `plugins`, so plugins that target its collections find them. The app
  * supplies the rest: `labkitDb()`, `labkitMediaStorage()`, email, admin branding.
@@ -92,6 +98,7 @@ export const labkitPlugin =
       admin: {
         ...config.admin,
         user: config.admin?.user ?? Users.slug,
+        dashboard: labkitDashboard(config.admin?.dashboard),
         livePreview: config.admin?.livePreview ?? {
           breakpoints: [
             { label: 'Mobile', name: 'mobile', width: 375, height: 667 },
@@ -105,7 +112,7 @@ export const labkitPlugin =
             ...(config.admin?.components?.afterLogin ?? []),
             ...(googleLoginActive ? ['@labkit/core/client#GoogleLoginButton'] : []),
           ],
-          // The setup link before the wizard is done, the leftover checklist after.
+          // The setup link, until the wizard is done.
           beforeDashboard: [
             '@labkit/core/rsc#DashboardSetup',
             ...(config.admin?.components?.beforeDashboard ?? []),
@@ -121,8 +128,8 @@ export const labkitPlugin =
         },
       },
       // Order is nav order: Payload renders groups in the order their first collection
-      // appears. Research first (what a Lab Editor came to do), then Reference Data,
-      // then Import, then the site's own collections, then the ungrouped base ones.
+      // appears. Content first (what a Lab Editor came to do), then Library, then Admin,
+      // then the site's own collections. Groups that only hold globals (Lab) come last.
       collections: [
         Publications,
         Team,
@@ -149,7 +156,7 @@ export const labkitPlugin =
         Roles,
       ],
       globals: [...templateGlobals, ...(config.globals ?? []), LabInfo, Features],
-      endpoints: [...(config.endpoints ?? []), ...onboardingEndpoints],
+      endpoints: [...(config.endpoints ?? []), ...onboardingEndpoints, ...ingestionEndpoints],
       jobs: {
         ...config.jobs,
         tasks: [...(config.jobs?.tasks ?? []), importHydrateTask],
@@ -170,5 +177,6 @@ export const labkitPlugin =
       },
     }
 
-    return googleLoginPlugin()(await applyTemplatePlugins(withCore))
+    const complete = await googleLoginPlugin()(await applyTemplatePlugins(withCore))
+    return applyMcp(hideFields(complete, options.hiddenFields ?? {}))
   }

@@ -3,7 +3,8 @@
  * Categories, the Header, Footer, ThemeConfig and PageConfig globals, and the
  * redirects, nested-docs, SEO, form-builder and search plugins. No Lab's site
  * renders most of it, but production databases hold its tables, so it stays in
- * core's schema until a migration drops it.
+ * core's schema until a migration drops it. `group: false` keeps it out of the sidebar;
+ * each record is still reachable at its own admin URL.
  */
 import { formBuilderPlugin } from '@payloadcms/plugin-form-builder'
 import { nestedDocsPlugin } from '@payloadcms/plugin-nested-docs'
@@ -68,6 +69,7 @@ export const applyTemplatePlugins = async (config: Config): Promise<Config> => {
       collections: ['pages', 'posts', 'projects'],
       overrides: {
         admin: {
+          group: false,
           hidden: isAdminHidden,
         },
         authorship: false,
@@ -115,6 +117,7 @@ export const applyTemplatePlugins = async (config: Config): Promise<Config> => {
       },
       formOverrides: {
         admin: {
+          group: false,
           hidden: isAdminHidden,
         },
         authorship: false,
@@ -143,6 +146,7 @@ export const applyTemplatePlugins = async (config: Config): Promise<Config> => {
         authorship: false,
         versions: false,
         admin: {
+          group: 'Admin',
           hidden: isAdminHidden,
           description: {
             de: 'Formularübermittlungen, die von Formularen im Frontend gesammelt wurden',
@@ -156,6 +160,7 @@ export const applyTemplatePlugins = async (config: Config): Promise<Config> => {
       beforeSync: beforeSyncWithSearch,
       searchOverrides: {
         admin: {
+          group: false,
           hidden: isAdminHidden,
         },
         fields: ({ defaultFields }) => {

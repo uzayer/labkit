@@ -28,8 +28,7 @@ const fraunces = Fraunces({
 export const revalidate = 3600
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { labInfo, labName, labShortName, mediaUrl } = await getSite()
-  const logo = mediaUrl(labInfo.logo)
+  const { labInfo, labName, labShortName, logoUrl: logo } = await getSite()
   return {
     metadataBase: new URL(serverUrl),
     title: { default: labName, template: `%s | ${labShortName}` },

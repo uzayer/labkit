@@ -1,12 +1,12 @@
 import type { GlobalAfterChangeHook } from 'payload'
-import { revalidateTag } from 'next/cache'
 
 import { CACHE_TAGS } from '../../../utilities/cacheTags'
+import { expireTag } from '../../../utilities/expireTag'
 
 export const revalidateFeatures: GlobalAfterChangeHook = ({ doc, req: { payload, context } }) => {
   if (!context.disableRevalidate) {
     payload.logger.info('Revalidating features')
-    revalidateTag(CACHE_TAGS.features, 'max')
+    expireTag(CACHE_TAGS.features)
   }
   return doc
 }

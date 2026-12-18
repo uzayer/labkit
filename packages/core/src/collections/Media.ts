@@ -10,12 +10,15 @@ import path from 'path'
 
 import { anyone } from '../access/anyone'
 import { hasPermission } from '../utilities/checkPermission'
+import { sanitizeImageUpload } from './sanitizeImageUpload'
 
 const webp = { format: 'webp', options: { quality: 80 } } as const
 
 // Sharp settings live on the transformer (added in plugin.ts), not on the collection.
-// Store the original as WebP. Each variant needs its own formatOptions: the
-// top-level setting only applies to the original.
+// Store the main file as WebP. Each variant needs its own formatOptions: the
+// top-level setting only applies to the main file. Uploads arrive here already
+// upright, stripped of metadata and at most 2560px (see sanitizeImageUpload).
+// Payload cuts variants from the original, so they don't show an admin crop.
 export const mediaSharpConfig: SharpCollectionConfig = {
   formatOptions: webp,
   variants: [
@@ -56,6 +59,11 @@ export const createMedia = ({
   staticDir = path.resolve(process.cwd(), 'public/media'),
 }: { staticDir?: string } = {}): CollectionConfig => ({
   slug: 'media',
+  admin: {
+    group: 'Library',
+    description:
+      'Images and PDFs up to 4.5 MB. Larger files fail to upload, so shrink big photos first (2560px on the long side is plenty). Location and camera data is removed from images.',
+  },
   access: {
     create: hasPermission('canManageContent'),
     delete: hasPermission('canManageContent'),
@@ -83,7 +91,12 @@ export const createMedia = ({
       }),
     },
   ],
+  hooks: {
+    beforeOperation: [sanitizeImageUpload],
+  },
   upload: {
+    // A file Payload fetches itself from a URL never passes sanitizeImageUpload.
+    pasteURL: false,
     // Upload to the site's public/media directory, making them publicly accessible even outside of Payload
     staticDir,
     // Allow image uploads and PDF files. SVG is for partner logos: Payload rejects

@@ -5,7 +5,7 @@ import React from 'react'
 
 import { checkRole } from '../utilities/checkRole'
 import { SETUP_LATER_COOKIE } from './cookie'
-import { ONBOARDING_PATH, getOnboardingStatus, getSetupChecklist } from './status'
+import { ONBOARDING_PATH, getOnboardingStatus } from './status'
 import './index.scss'
 
 interface Props {
@@ -16,9 +16,8 @@ interface Props {
 /**
  * Sits above the admin dashboard (`beforeDashboard`). While the Lab isn't set
  * up it links to the wizard, and sends an admin straight there the first time,
- * when nothing exists yet. After the wizard it lists what's left to do, and
- * renders nothing once that list is empty. A Lab set up before the wizard
- * existed (DIAL) sees neither.
+ * when nothing exists yet. Otherwise it renders nothing: what's left to do is
+ * the `labkit-attention` widget's job.
  */
 export async function DashboardSetup({ payload, user }: Props) {
   const adminRoute = payload.config.routes.admin
@@ -46,20 +45,5 @@ export async function DashboardSetup({ payload, user }: Props) {
     )
   }
 
-  if (!status.completed) return null
-  const items = await getSetupChecklist(payload, adminRoute)
-  if (items.length === 0) return null
-
-  return (
-    <div className="labkit-setup">
-      <h2>Still to do</h2>
-      <ul className="labkit-setup__list">
-        {items.map((item) => (
-          <li key={item.key}>
-            <a href={item.href}>{item.label}</a>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
+  return null
 }

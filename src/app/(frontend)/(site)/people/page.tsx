@@ -63,7 +63,7 @@ function PersonEntry({ site, person }: { site: Site; person: Team }) {
     : [affiliation]
   return (
     <div className="group flex gap-4 py-5">
-      <PersonAvatar name={name} photo={site.mediaUrl(person.photo)} className="mt-1" />
+      <PersonAvatar name={name} photo={site.avatarUrl(person.photo)} className="mt-1" />
       <div className="flex min-w-0 flex-col gap-1">
         <Link
           href={`/people/${slugOf(person)}`}

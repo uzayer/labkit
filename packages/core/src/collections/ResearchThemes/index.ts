@@ -1,9 +1,11 @@
 import type { CollectionConfig } from 'payload'
 
 import { anyone } from '../../access/anyone'
+import { keepHistory } from '../history'
 import { hasPermission } from '../../utilities/checkPermission'
 import { slugField } from '../../fields/slug'
-import { validateResearchThemes } from './hooks/validateResearchThemes'
+import { relatedField } from '../../fields/related'
+import { featuredField } from '../../fields/visibility'
 
 const ResearchThemes: CollectionConfig = {
   slug: 'research-themes',
@@ -11,12 +13,14 @@ const ResearchThemes: CollectionConfig = {
     create: hasPermission('canManageContent'),
     delete: hasPermission('canManageContent'),
     read: anyone,
+    readVersions: hasPermission('canManageContent'),
     update: hasPermission('canManageContent'),
   },
   admin: {
-    defaultColumns: ['title', 'slug', 'featured'],
+    defaultColumns: ['title', 'shortDescription', 'updatedAt'],
+    pagination: { defaultLimit: 25 },
     useAsTitle: 'title',
-    group: 'Research',
+    group: 'Library',
   },
   fields: [
     {
@@ -28,27 +32,17 @@ const ResearchThemes: CollectionConfig = {
     {
       name: 'shortDescription',
       type: 'textarea',
-      admin: {
-        description: 'Summarizes theme; displayed on Research landing page',
-      },
+      maxLength: 500,
+      admin: { description: 'A sentence or two, for the list of themes.' },
     },
     {
       name: 'body',
       type: 'richText',
       admin: {
-        description: "The theme's own page: what it covers and why the Lab works on it.",
+        description: "The theme's own page: what it covers and why the lab works on it.",
       },
     },
-    {
-      name: 'featured',
-      type: 'checkbox',
-      defaultValue: false,
-      index: true,
-      admin: {
-        description:
-          'Currently has no effect on the site: the home page picks its leading themes by counting the projects and publications filed under each, and /research lists every theme.',
-      },
-    },
+    featuredField({ index: true }),
     {
       name: 'icon',
       type: 'upload',
@@ -60,44 +54,16 @@ const ResearchThemes: CollectionConfig = {
         hidden: true,
       },
     },
-    {
-      name: 'projects',
-      type: 'join',
-      collection: 'projects',
-      on: 'themes',
-      admin: {
-        description: 'Projects that represent this theme',
-        position: 'sidebar',
-        allowCreate: false,
-      },
-    },
-    {
+    relatedField({ name: 'projects', collection: 'projects', on: 'themes', columns: ['title'] }),
+    relatedField({
       name: 'publications',
-      type: 'join',
       collection: 'publications',
       on: 'themes',
-      admin: {
-        description: 'Publications tagged with this theme',
-        position: 'sidebar',
-        allowCreate: false,
-      },
-    },
-    {
-      name: 'grants',
-      type: 'join',
-      collection: 'grants',
-      on: 'themes',
-      admin: {
-        description: 'Grants supporting this research theme',
-        position: 'sidebar',
-        allowCreate: false,
-      },
-    },
+      columns: ['title', 'year'],
+    }),
+    relatedField({ name: 'grants', collection: 'grants', on: 'themes', columns: ['title'] }),
   ],
-  hooks: {
-    beforeChange: [validateResearchThemes],
-  },
-  versions: false,
+  versions: keepHistory,
   authorship: false,
 }
 

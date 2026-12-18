@@ -23,7 +23,7 @@ export const Features: GlobalConfig = {
   slug: 'features',
   label: 'Features',
   admin: {
-    group: 'Settings',
+    group: 'Admin',
     description:
       'Optional modules this Lab uses. Switching one off hides it in the admin and on the site; its records are kept.',
     hidden: isAdminHidden,

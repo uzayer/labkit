@@ -97,7 +97,7 @@ export default async function PersonPage({ params }: Props) {
             ))}
           </div>
         </div>
-        <PersonAvatar name={name} photo={site.mediaUrl(person.photo)} size="lg" />
+        <PersonAvatar name={name} photo={site.avatarUrl(person.photo)} size="lg" />
       </header>
 
       {(hasContent(person.bio) || (person.researchInterests?.length ?? 0) > 0) && (

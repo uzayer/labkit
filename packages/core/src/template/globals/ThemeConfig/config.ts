@@ -29,6 +29,7 @@ export const ThemeConfig: GlobalConfig = {
     update: isAdmin,
   },
   admin: {
+    group: false,
     hidden: isAdminHidden,
     description: 'Theme configuration (For live preview config has to be saved)',
     livePreview: {

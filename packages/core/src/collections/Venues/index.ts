@@ -2,6 +2,9 @@ import type { CollectionConfig } from 'payload'
 
 import { anyone } from '../../access/anyone'
 import { hasPermission } from '../../utilities/checkPermission'
+import { listTabs } from '../../admin/tabs'
+import { relatedField } from '../../fields/related'
+import { webAddress } from '../../fields/validate'
 import { warnDuplicateVenue } from './hooks/warnDuplicateVenue'
 
 /**
@@ -16,11 +19,22 @@ const Venues: CollectionConfig = {
     plural: 'Venues',
   },
   admin: {
-    group: 'Reference Data',
+    group: 'Library',
     useAsTitle: 'name',
     defaultColumns: ['name', 'shortName', 'type'],
-    description: 'Conferences, journals, and other publication venues',
+    components: {
+      beforeListTable: listTabs([
+        { label: 'All' },
+        { label: 'Conferences', where: [{ type: { equals: 'conference' } }] },
+        { label: 'Journals', where: [{ type: { equals: 'journal' } }] },
+        { label: 'No type yet', where: [{ type: { exists: false } }] },
+      ]),
+    },
+    description: 'The conferences and journals your papers point to.',
+    listSearchableFields: ['name', 'shortName'],
+    pagination: { defaultLimit: 25 },
   },
+  defaultSort: 'name',
   access: {
     create: hasPermission('canManageContent'),
     delete: hasPermission('canManageContent'),
@@ -32,98 +46,76 @@ const Venues: CollectionConfig = {
       name: 'name',
       type: 'text',
       required: true,
-      admin: {
-        description:
-          'Full venue name (e.g., "ACM CHI Conference on Human Factors in Computing Systems")',
-      },
+      admin: { placeholder: 'ACM CHI Conference on Human Factors in Computing Systems' },
     },
     {
-      name: 'shortName',
-      type: 'text',
-      admin: {
-        description: 'Common abbreviation (e.g., "CHI", "JAMA", "NeurIPS")',
-      },
-    },
-    {
-      name: 'alternateNames',
-      type: 'text',
-      hasMany: true,
-      admin: {
-        description:
-          'Other names this venue appears under (e.g., full conference proceedings title from Crossref). Used for ingestion matching.',
-      },
-    },
-    {
-      name: 'type',
-      type: 'select',
-      options: [
-        { label: 'Conference', value: 'conference' },
-        { label: 'Journal', value: 'journal' },
-        { label: 'Workshop', value: 'workshop' },
-        { label: 'Book Series', value: 'book-series' },
-        { label: 'Other', value: 'other' },
+      type: 'row',
+      fields: [
+        {
+          name: 'shortName',
+          type: 'text',
+          admin: { description: 'Printed beside papers.', placeholder: 'CHI', width: '50%' },
+        },
+        {
+          name: 'type',
+          type: 'select',
+          options: [
+            { label: 'Conference', value: 'conference' },
+            { label: 'Journal', value: 'journal' },
+            { label: 'Workshop', value: 'workshop' },
+            { label: 'Book Series', value: 'book-series' },
+            { label: 'Other', value: 'other' },
+          ],
+          admin: { width: '50%' },
+        },
       ],
-      admin: {
-        description: 'Venue type (determines schema.org @type)',
-      },
     },
     {
       name: 'url',
+      label: 'Website',
       type: 'text',
-      admin: {
-        description: 'Venue website',
-      },
+      validate: webAddress(),
+      admin: { placeholder: 'https://' },
     },
     {
-      name: 'issn',
-      label: 'ISSN',
-      type: 'text',
-      hasMany: true,
-      index: true,
+      type: 'collapsible',
+      label: 'For imports',
       admin: {
-        description:
-          'International Standard Serial Number(s) for this venue — print and electronic editions often have different ISSNs. Not unique; a single value can be shared across editions.',
+        description: 'How an import recognises this venue on a paper.',
+        initCollapsed: true,
       },
+      fields: [
+        {
+          name: 'alternateNames',
+          label: 'Other names',
+          type: 'text',
+          hasMany: true,
+          admin: { description: 'Like the full title of the proceedings.' },
+        },
+        {
+          name: 'issn',
+          label: 'ISSN',
+          type: 'text',
+          hasMany: true,
+          index: true,
+          admin: { description: 'Print and online editions often have one each.' },
+        },
+        { name: 'publisher', type: 'relationship', relationTo: 'organizations' },
+        {
+          name: 'wikidata_id',
+          label: 'Wikidata ID',
+          type: 'text',
+          admin: { placeholder: 'Q123456' },
+        },
+        { name: 'openalex_id', label: 'OpenAlex ID', type: 'text', unique: true },
+      ],
     },
-    {
-      name: 'publisher',
-      type: 'relationship',
-      relationTo: 'organizations',
-      admin: {
-        description: 'Publishing organization (e.g., ACM, IEEE, Springer)',
-      },
-    },
-    {
-      name: 'wikidata_id',
-      label: 'Wikidata ID',
-      type: 'text',
-      admin: {
-        description: 'Wikidata Q-number for disambiguation (e.g., Q123456)',
-        position: 'sidebar',
-      },
-    },
-    {
-      name: 'openalex_id',
-      label: 'OpenAlex ID',
-      type: 'text',
-      unique: true,
-      admin: {
-        description: 'OpenAlex source identifier for future sync',
-        position: 'sidebar',
-      },
-    },
-    // Joins - see publications in this venue
-    {
+    relatedField({
       name: 'publications',
-      type: 'join',
       collection: 'publications',
       on: 'venue',
-      admin: {
-        description: 'Publications in this venue',
-        position: 'sidebar',
-        allowCreate: false,
-      },
-    },
+      columns: ['title', 'year'],
+    }),
   ],
   hooks: {
     beforeChange: [warnDuplicateVenue],

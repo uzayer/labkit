@@ -3,6 +3,9 @@ import type { CollectionConfig } from 'payload'
 import { anyone } from '../../access/anyone'
 import { hasPermission } from '../../utilities/checkPermission'
 import { provenanceFields } from '../../fields/provenance'
+import { listTabs } from '../../admin/tabs'
+import { relatedField } from '../../fields/related'
+import { webAddress } from '../../fields/validate'
 import { warnDuplicateOrganization } from './hooks/warnDuplicateOrganization'
 
 /**
@@ -17,11 +20,23 @@ const Organizations: CollectionConfig = {
     plural: 'Organizations',
   },
   admin: {
-    group: 'Reference Data',
+    group: 'Library',
     useAsTitle: 'name',
-    defaultColumns: ['name', 'shortName', 'type'],
-    description: 'Institutions, funders, and publishers referenced across the site',
+    defaultColumns: ['name', 'shortName', 'type', 'country', 'logo'],
+    components: {
+      beforeListTable: listTabs([
+        { label: 'All' },
+        { label: 'Universities', where: [{ type: { equals: 'university' } }] },
+        { label: 'Funders', where: [{ type: { equals: 'funding-agency' } }] },
+        { label: 'No logo', where: [{ logo: { exists: false } }] },
+      ]),
+    },
+    description: 'Universities, funders and partners that other records point to.',
+    listSearchableFields: ['name', 'shortName'],
+    pagination: { defaultLimit: 25 },
+    useAsThumbnail: 'logo',
   },
+  defaultSort: 'name',
   access: {
     create: hasPermission('canManageContent'),
     delete: hasPermission('canManageContent'),
@@ -29,135 +44,82 @@ const Organizations: CollectionConfig = {
     update: hasPermission('canManageContent'),
   },
   fields: [
+    { name: 'name', type: 'text', required: true },
     {
-      name: 'name',
-      type: 'text',
-      required: true,
-      admin: {
-        description: 'Full organization name',
-      },
-    },
-    {
-      name: 'shortName',
-      type: 'text',
-      admin: {
-        description: 'Acronym or abbreviation (e.g., "NSF", "MIT", "ACM")',
-      },
-    },
-    {
-      name: 'alternateNames',
-      type: 'text',
-      hasMany: true,
-      admin: {
-        description: 'Other names this organization appears under. Used for ingestion matching.',
-      },
-    },
-    {
-      name: 'country',
-      type: 'text',
-      admin: {
-        description: 'Country (e.g., "Bangladesh", "USA")',
-      },
-    },
-    {
-      name: 'type',
-      type: 'select',
-      options: [
-        { label: 'University', value: 'university' },
-        { label: 'Research Institute', value: 'research-institute' },
-        { label: 'Funding Agency', value: 'funding-agency' },
-        { label: 'Company', value: 'company' },
-        { label: 'Government', value: 'government' },
-        // ROR types LabKit lacked: hospitals and NGOs (BRAC is one).
-        { label: 'Healthcare', value: 'healthcare' },
-        { label: 'Nonprofit', value: 'nonprofit' },
-        { label: 'Publisher', value: 'publisher' },
-        { label: 'Other', value: 'other' },
+      type: 'row',
+      fields: [
+        {
+          name: 'shortName',
+          type: 'text',
+          admin: { placeholder: 'NSF', width: '33%' },
+        },
+        {
+          name: 'type',
+          type: 'select',
+          options: [
+            { label: 'University', value: 'university' },
+            { label: 'Research Institute', value: 'research-institute' },
+            { label: 'Funding Agency', value: 'funding-agency' },
+            { label: 'Company', value: 'company' },
+            { label: 'Government', value: 'government' },
+            // ROR types LabKit lacked: hospitals and NGOs (BRAC is one).
+            { label: 'Healthcare', value: 'healthcare' },
+            { label: 'Nonprofit', value: 'nonprofit' },
+            { label: 'Publisher', value: 'publisher' },
+            { label: 'Other', value: 'other' },
+          ],
+          admin: { width: '33%' },
+        },
+        { name: 'country', type: 'text', admin: { width: '33%' } },
       ],
-      admin: {
-        description: 'Organization type (determines schema.org @type)',
-      },
     },
     {
       name: 'url',
+      label: 'Website',
       type: 'text',
-      admin: {
-        description: 'Organization website',
-      },
+      validate: webAddress(),
+      admin: { placeholder: 'https://' },
     },
     {
       name: 'logo',
       type: 'upload',
       relationTo: 'media',
-      admin: {
-        description:
-          "The organization's own mark, shown in the partner strip. Prefer SVG or a transparent PNG.",
-      },
+      admin: { description: 'For the partner strip. An SVG or a see-through PNG looks best.' },
     },
     {
-      name: 'ror_id',
-      label: 'ROR ID',
-      type: 'text',
-      unique: true,
+      type: 'collapsible',
+      label: 'For imports',
       admin: {
-        description: 'Research Organization Registry identifier (e.g., "https://ror.org/...")',
+        description: 'How an import recognises this organization.',
+        initCollapsed: true,
       },
+      fields: [
+        { name: 'alternateNames', label: 'Other names', type: 'text', hasMany: true },
+        {
+          name: 'ror_id',
+          label: 'ROR ID',
+          type: 'text',
+          unique: true,
+          admin: { placeholder: 'https://ror.org/05wdbfp45' },
+        },
+        { name: 'openalex_id', label: 'OpenAlex ID', type: 'text', unique: true },
+      ],
     },
-    {
-      name: 'openalex_id',
-      label: 'OpenAlex ID',
-      type: 'text',
-      unique: true,
-      admin: {
-        description: 'OpenAlex institution identifier for future sync',
-        position: 'sidebar',
-      },
-    },
-    // Joins - see what references this organization
-    {
-      name: 'grants',
-      type: 'join',
-      collection: 'grants',
-      on: 'funder',
-      admin: {
-        description: 'Grants funded by this organization',
-        position: 'sidebar',
-        allowCreate: false,
-      },
-    },
-    {
+    relatedField({ name: 'grants', collection: 'grants', on: 'funder', columns: ['title'] }),
+    relatedField({
       name: 'teamMembers',
-      type: 'join',
+      label: 'People',
       collection: 'team',
       on: 'affiliation',
-      admin: {
-        description: 'Team members affiliated with this organization',
-        position: 'sidebar',
-        allowCreate: false,
-      },
-    },
-    {
+      columns: ['name', 'role'],
+    }),
+    relatedField({
       name: 'awards',
-      type: 'join',
       collection: 'awards',
       on: 'organization',
-      admin: {
-        description: 'Awards given by this organization',
-        position: 'sidebar',
-        allowCreate: false,
-      },
-    },
-    {
-      name: 'venues',
-      type: 'join',
-      collection: 'venues',
-      on: 'publisher',
-      admin: {
-        description: 'Venues published by this organization',
-        position: 'sidebar',
-        allowCreate: false,
-      },
-    },
+      columns: ['title', 'year'],
+    }),
+    relatedField({ name: 'venues', collection: 'venues', on: 'publisher', columns: ['name'] }),
     provenanceFields(),
   ],
   hooks: {

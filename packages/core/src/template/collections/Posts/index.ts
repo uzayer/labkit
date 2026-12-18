@@ -57,9 +57,11 @@ export const Posts: CollectionConfig = {
     create: hasPermission('canManageContent'),
     delete: hasPermission('canManageContent'),
     read: authenticatedOrPublished,
+    readVersions: hasPermission('canManageContent'),
     update: hasPermission('canManageContent'),
   },
   admin: {
+    group: false,
     hidden: isAdminHidden,
     defaultColumns: ['title', 'slug', 'updatedAt'],
     livePreview: {

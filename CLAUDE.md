@@ -40,11 +40,15 @@ There is no test framework. Run `bun run tsc` and `bun run lint`.
 - **Google login** (`payload-oauth2`) doesn't work on Payload 4. It's only active when `GOOGLE_LOGIN_*` is set, and DIAL doesn't use it.
 - **Production has data.** Every schema change needs a committed migration (core owns all migrations, so Labs never add collections; see ADR-0003). Every schema-defining collection, global and plugin lives in `@labkit/core` (`labkitPlugin()`, `labkitDb()`, `labkitMediaStorage()`), so `bun run payload migrate:create` reports no changes until core's schema changes. Never add schema in an app's `payload.config.ts`.
 - **Read every generated table rebuild** (`__new_<table>`). Drizzle's `INSERT … SELECT` can name columns the old table lacks, which SQLite silently reads as string literals. `DROP TABLE` also cascades into child tables wherever foreign keys are enforced (Turso), whatever `PRAGMA foreign_keys=OFF` says. `20261104_145319_features_and_lab_content.ts` shows both fixes.
+- **Array and block rows have two IDs.** `id` is the database key and `_uuid` is the row ID Payload's API returns. Raw SQL joins on `id`; match an API row by `_uuid`.
+- **Payload's CLI and MCP data commands respect document locks.** Updating or deleting a document someone has open fails unless you pass `--override-lock` (`overrideLock: true` in MCP).
+- **Images are rewritten before Payload stores them** (`sanitizeImageUpload`: upright, no metadata, WebP, at most 2560px). Payload keeps its "original" at a public Blob URL, so anything that skips that hook (client uploads, `pasteURL`) would publish a photo's GPS position.
+- **The MCP plugin exposes every collection and tool that isn't switched off.** `packages/core/src/mcp.ts` switches them off by name. On a Payload bump, check its lists against the plugin's built-in tools, and update both apps' `package.json` too: the admin import map loads the plugin from the app.
 - **Turnstile** for `form-submissions` is checked in `src/app/(payload)/api/[...slug]/route.ts`, not in a form component. A missing `cf-turnstile-token` header gets a 400.
 - **Tailwind v4 bracket syntax** such as `w-[--x]` compiles to no CSS. Use `w-(--x)`. Grep for `-[--` whenever you import an older shadcn component.
 - **Person matching** in ingestion is Safe Match only: exact ORCID/DBLP ID or exact name, never fuzzy. Anything uncertain becomes a Review Item. See `packages/core/src/ingestion/people.ts`.
 - **Parked code:** `_`-prefixed folders (`_template-pages`, `_dashboard-kit`, `_dashboard-legacy`) compile but don't route. `/admin` is the only admin surface. Don't delete the dashboards: they've diverged from upstream, and porting them is out of scope.
-- **New research collections** go in an existing `admin.group`: Research, Reference Data, or Import.
+- **New research collections** go in an existing `admin.group`: Content, Library, or Admin.
 - **`packages/core`** (`@labkit/core`) is source-only TypeScript. Inside it, use relative imports: `@/` resolves to the app's `src/`. The app imports core only through its `exports` map, and admin components inside core are referenced as `@labkit/core/client#Name`.
 
 ## Docs
