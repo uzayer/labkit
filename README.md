@@ -108,7 +108,7 @@ Two properties are load-bearing:
 
 This runs LabKit's own repo with its default site, which is the way to try it or work on LabKit itself. A real Lab gets its own site repo with LabKit pinned inside it as a git submodule, so the Lab owns its pages and decides when to take LabKit updates: see [A Lab's site repo](docs/guides/lab-site-repo.md).
 
-Requires **Node ≥ 24** and **Bun 1.4.2**. Local development uses an ignored SQLite file; production uses Turso. Bun installs dependencies; Node runs the application.
+Requires **Node 24.22.3 or a later 24.x** (Payload's minimum) and **Bun 1.4.2**. Local development uses an ignored SQLite file; production uses Turso. Bun installs dependencies; Node runs the application.
 
 ```bash
 git clone git@github.com:uzayer/labkit.git
