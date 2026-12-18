@@ -2,23 +2,27 @@ import type { CollectionConfig } from 'payload'
 
 import { anyone } from '../../access/anyone'
 import { isAdminHidden } from '../../access/isAdmin'
-import { hasPermission } from '../../utilities/checkPermission'
-import { validatePublications } from './hooks/validatePublications'
-import { populateAuthorPosition } from './hooks/populateAuthorPosition'
-import { populateVenueLabel } from './hooks/populateVenueLabel'
+import { listTabs } from '../../admin/tabs'
+import { personRow, personRowLabel } from '../../fields/person'
 import { provenanceFields } from '../../fields/provenance'
-import { isValidExternalHttpUrl } from '../../utilities/validation'
+import { relatedField } from '../../fields/related'
+import { webAddress, year } from '../../fields/validate'
+import { displayInWebsiteField, featuredField } from '../../fields/visibility'
+import { populateLabel } from '../../hooks/populateLabel'
 import { PUBLICATION_TYPE_OPTIONS } from '../../publicationTypes'
+import { hasPermission } from '../../utilities/checkPermission'
+import { clearEmptyIds } from './hooks/clearEmptyIds'
+import { populateAuthorPosition } from './hooks/populateAuthorPosition'
+import { withoutLink } from './withoutLink'
 
 /**
  * Publications - Academic papers, articles, and other scholarly works
  * Maps to schema.org per `type` (see `publicationTypes.ts`): ScholarlyArticle, Chapter, Thesis, Dataset, …
  * OpenAlex equivalent: Work
  *
- * Admin UX: Tabs organized for BibTeX import workflow
- * 1. Content - DOI + BibTeX (the entry point), title, year, abstract, authors
- * 2. Publication Info - metadata typically from BibTeX
- * 3. Links & Files - PDFs and external URLs
+ * Admin UX, most needed first: a new paper starts from its DOI (AddByDoi), the first tab
+ * holds what a reader sees, the second where to find it, and the third the citation
+ * details that an import fills in and hardly anyone types.
  *
  * Tabs are unnamed, so moving a field between them does not change its data path.
  */
@@ -30,86 +34,48 @@ const Publications: CollectionConfig = {
     read: anyone,
     update: hasPermission('canManageContent'),
   },
+  defaultSort: ['-year', '-publicationDate'],
   admin: {
-    defaultColumns: ['title', 'year', 'type', 'venueLabel', 'displayInWebsite', 'featured'],
+    components: {
+      beforeListTable: listTabs([
+        { label: 'All' },
+        { label: 'No DOI, link or PDF', where: withoutLink },
+        { label: 'On the home page', where: [{ featured: { equals: true } }] },
+        { label: 'Hidden', where: [{ displayInWebsite: { equals: false } }] },
+      ]),
+    },
+    defaultColumns: ['title', 'year', 'venueLabel', 'type', 'displayInWebsite'],
+    listSearchableFields: ['title', 'doi', 'venueLabel'],
+    pagination: { defaultLimit: 25 },
     useAsTitle: 'title',
     group: 'Content',
   },
   fields: [
     {
+      name: 'addByDoi',
+      type: 'ui',
+      admin: {
+        components: { Field: '@labkit/core/client#AddByDoi' },
+        condition: (_data, _siblingData, { operation }) => operation === 'create',
+      },
+    },
+    {
       type: 'tabs',
       tabs: [
-        // TAB 1: Content - Primary entry point
         {
-          label: 'Content',
+          label: 'Paper',
           fields: [
             {
-              name: 'doi',
-              label: 'DOI',
-              type: 'text',
-              unique: true,
-              admin: {
-                description: 'e.g., 10.1145/1234567.1234568',
-                placeholder: '10.1000/182',
-              },
-              validate: (value) => {
-                if (!value) return true
-                const doiRegex = /^10\.\d{4,9}\/[-._;()/:A-Z0-9]+$/i
-                if (!doiRegex.test(value)) {
-                  return 'Invalid DOI format. Expected format: 10.xxxx/xxxxx'
-                }
-                return true
-              },
-            },
-            // BibTeX import section - placeholder for future parser integration.
-            // Top of the tab with DOI: a paper's identifier is the entry point for adding it.
-            {
-              type: 'collapsible',
-              label: 'BibTeX Import',
-              admin: {
-                initCollapsed: true,
-                description: 'Paste BibTeX to auto-fill publication metadata',
-              },
-              fields: [
-                {
-                  name: 'bibtex',
-                  type: 'textarea',
-                  admin: {
-                    description:
-                      'Paste BibTeX entry here. Future: "Parse & Auto-fill" button will populate fields.',
-                    rows: 6,
-                  },
-                },
-              ],
-            },
-            {
+              // A textarea, because most titles are too long to read in one line.
               name: 'title',
-              type: 'text',
-              required: true,
-            },
-            {
-              name: 'year',
-              type: 'number',
-              required: true,
-              index: true,
-              admin: {
-                description:
-                  'Publication year. Required — on this tab so a missing year is visible.',
-              },
-            },
-            {
-              name: 'abstract',
               type: 'textarea',
-              admin: {
-                description: 'Publication abstract - critical for SEO and schema.org',
-              },
-            },
-            {
-              name: 'keywords',
-              type: 'text',
-              hasMany: true,
-              admin: {
-                description: 'Concepts or keywords (e.g., "Fitts\' Law", "VR")',
+              required: true,
+              admin: { rows: 2 },
+              hooks: {
+                beforeValidate: [
+                  ({ value }) =>
+                    typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : value,
+                ],
               },
             },
             {
@@ -117,129 +83,53 @@ const Publications: CollectionConfig = {
               label: 'Authors',
               type: 'array',
               minRows: 1,
-              required: true, // Array itself is still required
+              required: true,
+              labels: { singular: 'Author', plural: 'Authors' },
               fields: [
+                personRow('customAuthor'),
+                { name: 'authorPosition', type: 'number', min: 1, admin: { hidden: true } },
                 {
                   type: 'row',
                   fields: [
                     {
-                      name: 'teamMember',
-                      type: 'relationship',
-                      relationTo: 'team',
-                      required: false, // Changed to false
-                      admin: {
-                        width: '50%',
-                        description: 'Select a team member for this author entry',
-                        condition: (_, siblingData) => !siblingData?.customAuthor?.name, // Show if no custom author
-                      },
-                      // Custom validation to ensure either teamMember or customAuthor exists
-                      validate: (val, { siblingData }) => {
-                        if (!val && !siblingData?.customAuthor?.name) {
-                          return 'Either select a team member or provide a custom author name.'
-                        }
-                        return true
-                      },
+                      name: 'isCoFirst',
+                      label: 'Co-first author',
+                      type: 'checkbox',
+                      defaultValue: false,
                     },
                     {
-                      name: 'customAuthor',
-                      label: 'Custom Author',
-                      type: 'group',
-                      admin: {
-                        width: '50%',
-                        description:
-                          'Enter if author is not a team member (e.g., external collaborator).',
-                        condition: (_, siblingData) => !siblingData?.teamMember, // Show if no team member selected
-                      },
-                      fields: [
-                        {
-                          name: 'name',
-                          label: 'Name',
-                          type: 'text',
-                          admin: {
-                            description: 'Full name as it appears on the citation.',
-                          },
-                        },
-                        {
-                          name: 'orcid',
-                          label: 'ORCID',
-                          type: 'text',
-                          admin: {
-                            description:
-                              'ORCID identifier, if known. Used to match this person across publications.',
-                            placeholder: '0000-0002-1825-0097',
-                          },
-                        },
-                        {
-                          name: 'dblpPid',
-                          label: 'DBLP PID',
-                          type: 'text',
-                          admin: {
-                            description:
-                              'DBLP author identifier, if known (CS venues only). Used to match this person across publications.',
-                            placeholder: '73/10485',
-                          },
-                        },
-                        {
-                          name: 'affiliation',
-                          type: 'relationship',
-                          relationTo: 'organizations',
-                          admin: {
-                            description: 'Institutional affiliation, if known.',
-                          },
-                        },
-                        {
-                          name: 'affiliationLabel',
-                          type: 'text',
-                          admin: {
-                            description:
-                              'Affiliation as free text, when no Organization record exists (e.g. an OpenAlex affiliation without a ROR ID).',
-                          },
-                        },
-                      ],
+                      name: 'isCorresponding',
+                      label: 'Corresponding author',
+                      type: 'checkbox',
+                      defaultValue: false,
                     },
                   ],
                 },
-                {
-                  name: 'authorPosition',
-                  type: 'number',
-                  min: 1,
-                  admin: {
-                    hidden: true,
-                  },
-                },
-                {
-                  name: 'isCoFirst',
-                  type: 'checkbox',
-                  defaultValue: false,
-                  admin: {
-                    description: 'Co-first author (equal contribution)',
-                  },
-                },
-                {
-                  name: 'isCorresponding',
-                  type: 'checkbox',
-                  defaultValue: false,
-                  admin: {
-                    description: 'Corresponding author for this publication',
-                  },
-                },
               ],
               admin: {
-                description:
-                  'Drag to reorder. Each author must either be a Team member or have a custom name.',
-                initCollapsed: false,
+                components: { RowLabel: personRowLabel('customAuthor') },
+                description: 'In the order printed on the paper. Drag to reorder.',
+                initCollapsed: true,
               },
             },
-          ],
-        },
-
-        // TAB 2: Publication Info - Metadata (often from BibTeX)
-        {
-          label: 'Publication Info',
-          fields: [
             {
               type: 'row',
               fields: [
+                {
+                  name: 'year',
+                  type: 'number',
+                  required: true,
+                  index: true,
+                  validate: year({ required: true }),
+                  admin: { width: '25%' },
+                },
+                {
+                  name: 'type',
+                  type: 'select',
+                  index: true,
+                  options: PUBLICATION_TYPE_OPTIONS,
+                  admin: { width: '40%' },
+                },
                 {
                   name: 'status',
                   type: 'select',
@@ -251,214 +141,111 @@ const Publications: CollectionConfig = {
                     { label: 'Submitted', value: 'submitted' },
                     { label: 'Preprint', value: 'preprint' },
                   ],
-                  admin: {
-                    width: '50%',
-                  },
-                },
-                {
-                  name: 'type',
-                  type: 'select',
-                  index: true,
-                  options: PUBLICATION_TYPE_OPTIONS,
-                  admin: {
-                    width: '50%',
-                  },
+                  admin: { width: '35%' },
                 },
               ],
-            },
-            // DataCite IsVersionOf / Crossref is-preprint-of. Set on the preprint so the
-            // published record stays the one a site lists, with its preprint as a link
-            // (the `preprints` join below). Nothing is hidden automatically.
-            {
-              name: 'versionOf',
-              label: 'Preprint of',
-              type: 'relationship',
-              relationTo: 'publications',
-              filterOptions: ({ id }) => (id ? { id: { not_equals: id } } : true),
-              admin: {
-                description:
-                  'On a preprint: the published version of the same work. The published record then lists this preprint.',
-              },
-              validate: (value: unknown, { id }: { id?: number | string }) => {
-                const target =
-                  value && typeof value === 'object' ? (value as { id?: unknown }).id : value
-                if (target && id && target === id)
-                  return 'A publication cannot be a version of itself.'
-                return true
-              },
             },
             {
               type: 'row',
               fields: [
                 {
-                  name: 'publicationDate',
-                  type: 'date',
-                  index: true,
-                  admin: {
-                    description: 'Exact date (for sorting)',
-                    width: '50%',
-                  },
-                },
-                {
-                  name: 'acceptanceDate',
-                  type: 'date',
-                  admin: {
-                    description: 'Acceptance date',
-                    width: '50%',
-                    condition: (data) => data?.status === 'accepted-in-press',
-                  },
-                },
-              ],
-            },
-            // Venue group
-            {
-              type: 'collapsible',
-              label: 'Venue',
-              admin: {
-                initCollapsed: false,
-              },
-              fields: [
-                {
                   name: 'venue',
                   type: 'relationship',
                   relationTo: 'venues',
-                  admin: {
-                    description: 'Select from Venues lookup (optional)',
-                  },
+                  admin: { description: 'The conference or journal.', width: '50%' },
                 },
                 {
                   name: 'venueLabel',
-                  label: 'Venue Display Name',
+                  label: 'Venue as printed',
                   type: 'text',
                   admin: {
-                    description:
-                      'Displayed name (e.g., "CHI \'24"). Auto-filled from venue if empty.',
-                  },
-                },
-                {
-                  name: 'location',
-                  label: 'Conference Location',
-                  type: 'text',
-                  admin: {
-                    description: 'City, Country (e.g., "Honolulu, HI, USA")',
-                    condition: (data) => data?.type === 'conference' || data?.type === 'workshop',
+                    description: 'Filled in from the venue. Change it to print something else.',
+                    placeholder: 'CHI 2024',
+                    width: '50%',
                   },
                 },
               ],
             },
-            // Citation details
+            { name: 'abstract', type: 'textarea', admin: { rows: 6 } },
             {
-              type: 'collapsible',
-              label: 'Citation Details',
-              admin: {
-                initCollapsed: true,
-                description: 'For journals: volume, issue, pages',
-              },
-              fields: [
-                {
-                  type: 'row',
-                  fields: [
-                    {
-                      name: 'volume',
-                      type: 'text',
-                      admin: {
-                        placeholder: 'Vol.',
-                        width: '25%',
-                      },
-                    },
-                    {
-                      name: 'issue',
-                      type: 'text',
-                      admin: {
-                        placeholder: 'Issue',
-                        width: '25%',
-                      },
-                    },
-                    {
-                      name: 'pageStart',
-                      type: 'text',
-                      admin: {
-                        placeholder: 'Start page',
-                        width: '25%',
-                      },
-                    },
-                    {
-                      name: 'pageEnd',
-                      type: 'text',
-                      admin: {
-                        placeholder: 'End page',
-                        width: '25%',
-                      },
-                    },
-                  ],
-                },
-                {
-                  type: 'row',
-                  fields: [
-                    {
-                      name: 'publisher',
-                      type: 'text',
-                      admin: {
-                        placeholder: 'e.g., ACM, Springer',
-                        width: '50%',
-                      },
-                    },
-                    {
-                      name: 'series',
-                      type: 'text',
-                      admin: {
-                        placeholder: 'e.g., LNCS 12345',
-                        width: '50%',
-                        description: 'Conference or book series',
-                      },
-                    },
-                  ],
-                },
-                {
-                  name: 'editor',
-                  type: 'text',
-                  admin: {
-                    description:
-                      'Editor(s) of the volume — for book chapters (BibTeX format: "Last, First and Last, First")',
-                    condition: (data) => data?.type === 'book-chapter',
-                  },
-                },
-                {
-                  name: 'citationText',
-                  type: 'text',
-                  admin: {
-                    description: 'Full citation string (APA/MLA) - auto-generated if empty',
-                  },
-                },
-              ],
+              name: 'keywords',
+              type: 'text',
+              hasMany: true,
+              admin: { description: 'Press Enter after each one.' },
             },
           ],
         },
-
-        // TAB 3: Links & Files
         {
-          label: 'Links & Files',
+          label: 'Links & files',
           fields: [
             {
-              name: 'externalUrl',
-              label: 'Publisher URL',
+              name: 'doi',
+              label: 'DOI',
               type: 'text',
+              unique: true,
               admin: {
-                description: 'Link to publisher, ACM DL, arXiv, etc.',
+                description: 'The title on the site links here.',
+                placeholder: '10.1145/3313831.3376778',
               },
+              validate: (value: unknown) =>
+                !value ||
+                (typeof value === 'string' && /^10\.\d{4,9}\/[-._;()/:A-Z0-9]+$/i.test(value)) ||
+                'That isn’t a DOI. It starts with 10. and has a slash, like 10.1145/3313831.3376778.',
+            },
+            {
+              name: 'externalUrl',
+              label: 'Other link',
+              type: 'text',
+              validate: webAddress(),
+              admin: {
+                description: 'Where to read it when there is no DOI.',
+                placeholder: 'https://',
+              },
+            },
+            {
+              name: 'pdf',
+              type: 'group',
+              label: 'PDF',
+              admin: { hideGutter: true },
+              fields: [
+                {
+                  name: 'type',
+                  label: false,
+                  type: 'radio',
+                  options: [
+                    { label: 'Upload a file', value: 'upload' },
+                    { label: 'Link to one', value: 'link' },
+                  ],
+                  defaultValue: 'upload',
+                },
+                {
+                  name: 'upload',
+                  label: false,
+                  type: 'upload',
+                  relationTo: 'media',
+                  admin: { condition: (_, siblingData) => siblingData?.type === 'upload' },
+                },
+                {
+                  name: 'link',
+                  label: false,
+                  type: 'text',
+                  validate: webAddress(),
+                  admin: {
+                    condition: (_, siblingData) => siblingData?.type === 'link',
+                    placeholder: 'https://',
+                  },
+                },
+              ],
             },
             {
               type: 'row',
               fields: [
                 {
                   name: 'isOpenAccess',
-                  label: 'Open Access',
+                  label: 'Free for anyone to read',
                   type: 'checkbox',
                   defaultValue: false,
-                  admin: {
-                    description: 'Is this publication freely accessible?',
-                    width: '30%',
-                  },
+                  admin: { width: '40%' },
                 },
                 {
                   name: 'license',
@@ -473,64 +260,15 @@ const Publications: CollectionConfig = {
                     { label: 'CC BY-NC-ND', value: 'cc-by-nc-nd' },
                     { label: 'CC0 (Public Domain)', value: 'cc0' },
                   ],
-                  admin: {
-                    description: 'Publication license',
-                    width: '70%',
-                  },
-                },
-              ],
-            },
-            {
-              name: 'pdf',
-              type: 'group',
-              label: 'PDF',
-              admin: {
-                hideGutter: true,
-              },
-              fields: [
-                {
-                  name: 'type',
-                  type: 'select',
-                  options: [
-                    { label: 'Upload PDF', value: 'upload' },
-                    { label: 'Link to PDF', value: 'link' },
-                  ],
-                  defaultValue: 'upload',
-                },
-                {
-                  name: 'upload',
-                  type: 'upload',
-                  relationTo: 'media',
-                  admin: {
-                    condition: (_, siblingData) => siblingData?.type === 'upload',
-                  },
-                },
-                {
-                  name: 'link',
-                  type: 'text',
-                  validate: (value) => {
-                    if (!value) return true
-
-                    return (
-                      isValidExternalHttpUrl(value) ||
-                      'PDF link must be a valid http:// or https:// URL.'
-                    )
-                  },
-                  admin: {
-                    condition: (_, siblingData) => siblingData?.type === 'link',
-                    placeholder: 'https://...',
-                  },
+                  admin: { width: '60%' },
                 },
               ],
             },
             {
               name: 'links',
+              label: 'Code, data, slides and more',
               type: 'array',
-              admin: {
-                description:
-                  'Code, data, slides and other material that goes with this publication.',
-                initCollapsed: true,
-              },
+              labels: { singular: 'Link', plural: 'Links' },
               fields: [
                 {
                   type: 'row',
@@ -555,18 +293,14 @@ const Publications: CollectionConfig = {
                       label: 'URL',
                       type: 'text',
                       required: true,
-                      validate: (value: unknown) =>
-                        (typeof value === 'string' && isValidExternalHttpUrl(value)) ||
-                        'Link must be a valid http:// or https:// URL.',
-                      admin: { width: '45%', placeholder: 'https://...' },
+                      validate: webAddress({ required: true }),
+                      admin: { width: '45%', placeholder: 'https://' },
                     },
                     {
                       name: 'label',
+                      label: 'Link text (optional)',
                       type: 'text',
-                      admin: {
-                        width: '30%',
-                        description: 'Optional; replaces the type as the link text.',
-                      },
+                      admin: { width: '30%' },
                     },
                   ],
                 },
@@ -574,80 +308,151 @@ const Publications: CollectionConfig = {
             },
           ],
         },
+        {
+          label: 'Citation details',
+          description: 'An import fills these in. They are used when someone copies a citation.',
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                { name: 'volume', type: 'text', admin: { width: '25%' } },
+                { name: 'issue', type: 'text', admin: { width: '25%' } },
+                { name: 'pageStart', label: 'First page', type: 'text', admin: { width: '25%' } },
+                { name: 'pageEnd', label: 'Last page', type: 'text', admin: { width: '25%' } },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'publicationDate',
+                  label: 'Exact date',
+                  type: 'date',
+                  index: true,
+                  admin: {
+                    date: { displayFormat: 'd MMMM yyyy', pickerAppearance: 'dayOnly' },
+                    description: 'Orders papers within a year.',
+                    width: '50%',
+                  },
+                },
+                {
+                  name: 'acceptanceDate',
+                  type: 'date',
+                  admin: {
+                    date: { displayFormat: 'd MMMM yyyy', pickerAppearance: 'dayOnly' },
+                    width: '50%',
+                    condition: (data) => data?.status === 'accepted-in-press',
+                  },
+                },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'publisher',
+                  type: 'text',
+                  admin: { placeholder: 'ACM', width: '50%' },
+                },
+                {
+                  name: 'series',
+                  type: 'text',
+                  admin: { placeholder: 'LNCS 12345', width: '50%' },
+                },
+              ],
+            },
+            {
+              name: 'location',
+              label: 'Conference location',
+              type: 'text',
+              admin: {
+                placeholder: 'Honolulu, HI, USA',
+                condition: (data) => data?.type === 'conference' || data?.type === 'workshop',
+              },
+            },
+            {
+              name: 'editor',
+              type: 'text',
+              admin: {
+                description: 'Written as "Last, First and Last, First".',
+                condition: (data) => data?.type === 'book-chapter',
+              },
+            },
+            // DataCite IsVersionOf / Crossref is-preprint-of. Set on the preprint so the
+            // published record stays the one a site lists, with its preprint as a link
+            // (the `preprints` join below). Nothing is hidden automatically.
+            {
+              name: 'versionOf',
+              label: 'Preprint of',
+              type: 'relationship',
+              relationTo: 'publications',
+              filterOptions: ({ id }) => (id ? { id: { not_equals: id } } : true),
+              admin: {
+                description: 'If this is a preprint, the published version of the same paper.',
+              },
+              validate: (value: unknown, { id }: { id?: number | string }) => {
+                const target =
+                  value && typeof value === 'object' ? (value as { id?: unknown }).id : value
+                if (target && id && target === id)
+                  return 'A publication cannot be a version of itself.'
+                return true
+              },
+            },
+            {
+              name: 'citationText',
+              label: 'Full citation',
+              type: 'text',
+              admin: { description: 'Only if the generated citation is wrong.' },
+            },
+            // Nothing reads it: a paper is added from its DOI, or by the BibTeX importer.
+            { name: 'bibtex', type: 'textarea', admin: { hidden: true } },
+          ],
+        },
       ],
     },
 
     // SIDEBAR FIELDS
-    {
-      name: 'displayInWebsite',
-      type: 'checkbox',
-      defaultValue: true,
-      index: true,
-      admin: {
-        description:
-          "Show on website. Untick instead of deleting a paper that isn't the lab's (or a preprint duplicate) — a deleted DOI is re-created by the next import, a hidden one is skipped.",
-        position: 'sidebar',
-      },
-    },
-    {
-      name: 'featured',
-      type: 'checkbox',
-      defaultValue: false,
-      index: true,
-      admin: {
-        description: 'Show on homepage',
-        position: 'sidebar',
-      },
-    },
+    displayInWebsiteField(
+      'Not the lab’s paper, or a duplicate? Untick this instead of deleting it. An import brings a deleted paper back, but leaves a hidden one alone.',
+    ),
+    featuredField({ index: true }),
     {
       name: 'themes',
+      label: 'Research themes',
       type: 'relationship',
       relationTo: 'research-themes',
       hasMany: true,
-      admin: {
-        position: 'sidebar',
-      },
+      admin: { position: 'sidebar' },
     },
     {
       name: 'awards',
       type: 'relationship',
       relationTo: 'awards',
       hasMany: true,
-      admin: {
-        position: 'sidebar',
-      },
+      admin: { position: 'sidebar' },
     },
-    provenanceFields(),
-    {
+    relatedField({
       name: 'preprints',
-      type: 'join',
       collection: 'publications',
       on: 'versionOf',
-      admin: {
-        position: 'sidebar',
-        allowCreate: false,
-        description: 'Preprints that point here with "Preprint of".',
-      },
-    },
-    {
+      columns: ['title', 'year'],
+    }),
+    relatedField({
       name: 'projects',
-      type: 'join',
       collection: 'projects',
       on: 'publications',
-      admin: {
-        position: 'sidebar',
-        allowCreate: false,
-      },
-    },
-    // OpenAlex integration - hidden until populated
+      columns: ['title'],
+    }),
+    provenanceFields(),
     {
       type: 'collapsible',
-      label: 'OpenAlex Data',
+      label: 'OpenAlex data',
       admin: {
         position: 'sidebar',
         initCollapsed: true,
         // Sync bookkeeping, not something a Lab Editor acts on — admins only.
-        condition: (_data, _siblingData, { user }) => !isAdminHidden({ user }),
+        condition: (data, _siblingData, { user }) =>
+          Boolean(data?.openalex_id) && !isAdminHidden({ user }),
       },
       fields: [
         {
@@ -655,16 +460,14 @@ const Publications: CollectionConfig = {
           label: 'OpenAlex ID',
           type: 'text',
           unique: true,
-          admin: {
-            readOnly: true,
-            description: 'Auto-populated by sync',
-          },
+          admin: { readOnly: true },
         },
         {
           name: 'citationCount',
           type: 'number',
           admin: {
             readOnly: true,
+            condition: (data) => typeof data?.citationCount === 'number',
           },
         },
         {
@@ -672,18 +475,19 @@ const Publications: CollectionConfig = {
           type: 'date',
           admin: {
             readOnly: true,
-            date: {
-              pickerAppearance: 'dayOnly',
-            },
+            condition: (data) => Boolean(data?.citationCountUpdatedAt),
+            date: { pickerAppearance: 'dayOnly' },
           },
         },
       ],
     },
   ],
   hooks: {
-    beforeChange: [validatePublications, populateAuthorPosition, populateVenueLabel],
-    afterChange: [],
-    afterRead: [],
+    beforeChange: [
+      clearEmptyIds,
+      populateAuthorPosition,
+      populateLabel('venue', 'venueLabel', 'venues'),
+    ],
   },
   versions: false,
   authorship: false,

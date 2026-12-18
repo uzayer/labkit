@@ -7,8 +7,10 @@ import type { Field } from 'payload'
  */
 export const provenanceFields = (): Field => ({
   type: 'collapsible',
-  label: 'Provenance',
+  label: 'Where this came from',
   admin: {
+    // Says nothing about a record someone typed in.
+    condition: (data) => Boolean(data?.provenance?.importedAt || data?.provenance?.sourceNote),
     position: 'sidebar',
     initCollapsed: true,
   },
@@ -16,6 +18,7 @@ export const provenanceFields = (): Field => ({
     {
       name: 'provenance',
       type: 'group',
+      label: false,
       admin: {
         hideGutter: true,
         // Written by the ingestion scripts (Local API, overrideAccess) — an audit

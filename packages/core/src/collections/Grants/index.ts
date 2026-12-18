@@ -1,12 +1,22 @@
 import type { CollectionConfig } from 'payload'
 
 import { anyone } from '../../access/anyone'
-import { hasPermission } from '../../utilities/checkPermission'
-import { slugField } from '../../fields/slug'
+import { listTabs } from '../../admin/tabs'
+import { personRow, personRowLabel } from '../../fields/person'
 import { provenanceFields } from '../../fields/provenance'
-import { revalidateGrant } from './hooks/revalidateGrant'
-import { populateFunderLabel } from './hooks/populateFunderLabel'
+import { relatedField } from '../../fields/related'
+import { slugField } from '../../fields/slug'
+import { webAddress } from '../../fields/validate'
+import { featuredField } from '../../fields/visibility'
+import { populateLabel } from '../../hooks/populateLabel'
+import { hasPermission } from '../../utilities/checkPermission'
 import { CURRENCY_OPTIONS } from './currencies'
+import { revalidateGrant } from './hooks/revalidateGrant'
+
+const peopleCell = {
+  path: '@labkit/core/client#PeopleCell',
+  clientProps: { custom: 'customInvestigator' },
+}
 
 /**
  * Grants - Research funding and awards
@@ -25,75 +35,69 @@ const Grants: CollectionConfig = {
     read: anyone,
     update: hasPermission('canManageContent'),
   },
+  defaultSort: '-startDate',
   admin: {
+    components: {
+      beforeListTable: listTabs([
+        { label: 'All' },
+        { label: 'Active', where: [{ status: { equals: 'active' } }] },
+        { label: 'Completed', where: [{ status: { equals: 'completed' } }] },
+        { label: 'Pending', where: [{ status: { equals: 'pending' } }] },
+      ]),
+    },
     group: 'Content',
     useAsTitle: 'title',
-    defaultColumns: ['title', 'funder', 'status', 'startDate'],
-    description: 'Research grants and funding sources',
+    defaultColumns: ['title', 'funder', 'startDate', 'endDate', 'investigators', 'status'],
+    pagination: { defaultLimit: 25 },
   },
   fields: [
-    // Title
     {
       name: 'title',
       type: 'text',
       required: true,
-      admin: {
-        description: 'Grant title or project name',
-      },
     },
     ...slugField(),
-    {
-      name: 'description',
-      type: 'textarea',
-      admin: {
-        description: 'Brief description of the funded work',
-      },
-    },
-
-    // Funder - relationship with fallback
-    {
-      name: 'funder',
-      type: 'relationship',
-      relationTo: 'organizations',
-      admin: {
-        description: 'Select from Organizations lookup',
-      },
-      validate: (value, { data }) => {
-        if (!value && !data?.funderLabel) {
-          return 'Select a funder or enter a name in the fallback field'
-        }
-        return true
-      },
-    },
-    {
-      name: 'funderLabel',
-      label: 'Funder Name (Fallback)',
-      type: 'text',
-      admin: {
-        description: 'Use if funder is not in the Organizations lookup',
-      },
-    },
-
-    // Grant details row
     {
       type: 'row',
       fields: [
         {
-          name: 'grantNumber',
+          name: 'funder',
+          type: 'relationship',
+          relationTo: 'organizations',
+          admin: { width: '50%' },
+          validate: (value: unknown, { data }: { data: unknown }) =>
+            Boolean(value) ||
+            Boolean((data as { funderLabel?: string })?.funderLabel) ||
+            'Choose a funder, or type its name.',
+        },
+        {
+          name: 'funderLabel',
+          label: 'Or type its name',
           type: 'text',
           admin: {
-            description: 'Official grant/award number',
+            // Filled in from the funder once one is chosen (populateLabel).
+            condition: (data) => !data?.funder,
             width: '50%',
           },
         },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
+        { name: 'startDate', label: 'Started', type: 'date', admin: { width: '50%' } },
+        { name: 'endDate', label: 'Ended', type: 'date', admin: { width: '50%' } },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
         {
           name: 'amountValue',
           label: 'Amount',
           type: 'number',
           min: 0,
-          admin: {
-            width: '30%',
-          },
+          admin: { width: '40%' },
         },
         {
           name: 'amountCurrency',
@@ -101,149 +105,66 @@ const Grants: CollectionConfig = {
           type: 'select',
           defaultValue: 'USD',
           options: CURRENCY_OPTIONS,
+          admin: { width: '25%' },
+        },
+        {
+          name: 'amountLabel',
+          label: 'Or in words',
+          type: 'text',
           admin: {
-            width: '20%',
+            condition: (data) => typeof data?.amountValue !== 'number',
+            placeholder: '5 lac',
+            width: '35%',
           },
         },
       ],
     },
-    {
-      name: 'amountLabel',
-      type: 'text',
-      admin: {
-        description:
-          'Amount as the source states it, when it cannot be a number (e.g. "5 lac"). Shown only when Amount is empty.',
-      },
-    },
-
-    // Timeline row
-    {
-      type: 'row',
-      fields: [
-        {
-          name: 'startDate',
-          type: 'date',
-          admin: {
-            width: '50%',
-          },
-        },
-        {
-          name: 'endDate',
-          type: 'date',
-          admin: {
-            width: '50%',
-          },
-        },
-      ],
-    },
-
-    // Investigators
     {
       name: 'investigators',
       type: 'array',
+      labels: { singular: 'Person', plural: 'People' },
       admin: {
-        description: 'Principal investigators and collaborators',
+        components: {
+          Cell: peopleCell,
+          RowLabel: personRowLabel('customInvestigator'),
+        },
+        initCollapsed: true,
       },
       fields: [
+        personRow('customInvestigator'),
         {
-          type: 'row',
-          fields: [
-            {
-              name: 'teamMember',
-              type: 'relationship',
-              relationTo: 'team',
-              admin: {
-                width: '40%',
-                description: 'Select a team member',
-                condition: (_, siblingData) => !siblingData?.customInvestigator?.name,
-              },
-              validate: (val, { siblingData }) => {
-                if (!val && !siblingData?.customInvestigator?.name) {
-                  return 'Either select a team member or provide a custom investigator name.'
-                }
-                return true
-              },
-            },
-            {
-              name: 'customInvestigator',
-              label: 'Custom Investigator',
-              type: 'group',
-              admin: {
-                width: '30%',
-                description: 'Enter if investigator is not a team member (e.g., external PI).',
-                condition: (_, siblingData) => !siblingData?.teamMember,
-              },
-              fields: [
-                {
-                  name: 'name',
-                  type: 'text',
-                  admin: {
-                    description: 'Full name as it appears on the grant record.',
-                  },
-                },
-                {
-                  name: 'orcid',
-                  label: 'ORCID',
-                  type: 'text',
-                  admin: {
-                    description: 'ORCID identifier, if known.',
-                    placeholder: '0000-0002-1825-0097',
-                  },
-                },
-                {
-                  name: 'dblpPid',
-                  label: 'DBLP PID',
-                  type: 'text',
-                  admin: {
-                    description: 'DBLP author identifier, if known (CS venues only).',
-                    placeholder: '73/10485',
-                  },
-                },
-                {
-                  name: 'affiliation',
-                  type: 'relationship',
-                  relationTo: 'organizations',
-                  admin: {
-                    description: 'Institutional affiliation, if known.',
-                  },
-                },
-                {
-                  name: 'affiliationLabel',
-                  type: 'text',
-                  admin: {
-                    description:
-                      'Affiliation as free text, when no Organization record exists (e.g. an OpenAlex affiliation without a ROR ID).',
-                  },
-                },
-              ],
-            },
-            {
-              name: 'role',
-              type: 'select',
-              defaultValue: 'pi',
-              options: [
-                { label: 'PI', value: 'pi' },
-                { label: 'Co-PI', value: 'co-pi' },
-                { label: 'Collaborator', value: 'collaborator' },
-                // ORCID's `supported-by`: a student or postdoc the grant pays for.
-                { label: 'Supported (funded student or postdoc)', value: 'supported' },
-              ],
-              admin: {
-                width: '30%',
-              },
-            },
+          name: 'role',
+          type: 'select',
+          defaultValue: 'pi',
+          options: [
+            { label: 'PI', value: 'pi' },
+            { label: 'Co-PI', value: 'co-pi' },
+            { label: 'Collaborator', value: 'collaborator' },
+            // ORCID's `supported-by`: a student or postdoc the grant pays for.
+            { label: 'Supported (funded student or postdoc)', value: 'supported' },
           ],
         },
       ],
     },
-
-    // External URL
     {
-      name: 'url',
-      type: 'text',
-      admin: {
-        description: 'Link to grant announcement or project page',
-      },
+      type: 'collapsible',
+      label: 'More details',
+      admin: { initCollapsed: true },
+      fields: [
+        {
+          name: 'description',
+          type: 'textarea',
+          admin: { description: 'What the money paid for.' },
+        },
+        { name: 'grantNumber', type: 'text' },
+        {
+          name: 'url',
+          label: 'Link',
+          type: 'text',
+          validate: webAddress(),
+          admin: { description: 'The announcement or grant page.', placeholder: 'https://' },
+        },
+      ],
     },
 
     // SIDEBAR FIELDS
@@ -256,42 +177,22 @@ const Grants: CollectionConfig = {
         { label: 'Completed', value: 'completed' },
         { label: 'Pending', value: 'pending' },
       ],
-      admin: {
-        position: 'sidebar',
-      },
+      admin: { position: 'sidebar' },
     },
-    {
-      name: 'featured',
-      type: 'checkbox',
-      defaultValue: false,
-      admin: {
-        description: 'Show on homepage',
-        position: 'sidebar',
-      },
-    },
+    featuredField(),
     {
       name: 'themes',
+      label: 'Research themes',
       type: 'relationship',
       relationTo: 'research-themes',
       hasMany: true,
-      admin: {
-        position: 'sidebar',
-      },
+      admin: { position: 'sidebar' },
     },
-    {
-      name: 'projects',
-      type: 'join',
-      collection: 'projects',
-      on: 'grants',
-      admin: {
-        position: 'sidebar',
-        allowCreate: false,
-      },
-    },
+    relatedField({ name: 'projects', collection: 'projects', on: 'grants', columns: ['title'] }),
     provenanceFields(),
   ],
   hooks: {
-    beforeChange: [populateFunderLabel],
+    beforeChange: [populateLabel('funder', 'funderLabel', 'organizations')],
     afterChange: [revalidateGrant],
   },
   versions: false,

@@ -67,3 +67,8 @@ $icons: (
     }
   }
 }
+
+// One language, so the language menu has nothing to offer (see localization.ts).
+.app-header__localizer {
+  display: none;
+}

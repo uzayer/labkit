@@ -1,5 +1,6 @@
 import type { CollectionSlug, PayloadRequest, Where } from 'payload'
 
+import { withoutLink } from '../collections/Publications/withoutLink'
 import { readFeaturesForRequest } from '../globals/Features/features'
 import { readLabInfo } from '../onboarding/status'
 
@@ -43,13 +44,6 @@ export async function getAttentionItems(req: PayloadRequest): Promise<AttentionI
   const withoutPhoto: Where[] = [
     { displayInWebsite: { equals: true } },
     { photo: { exists: false } },
-  ]
-  const withoutLink: Where[] = [
-    { displayInWebsite: { not_equals: false } },
-    { doi: { exists: false } },
-    { externalUrl: { exists: false } },
-    { 'pdf.link': { exists: false } },
-    { 'pdf.upload': { exists: false } },
   ]
   // Often only the end year is known, stored as its 1 January, so wait for the year to pass.
   const endedGrants: Where[] = [

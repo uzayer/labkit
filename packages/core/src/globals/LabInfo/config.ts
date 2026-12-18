@@ -1,5 +1,6 @@
 import type { GlobalConfig } from 'payload'
 
+import { webAddress } from '../../fields/validate'
 import { revalidateLabInfo } from './hooks/revalidateLabInfo'
 
 /**
@@ -12,288 +13,272 @@ export const LabInfo: GlobalConfig = {
   label: 'Lab Info',
   admin: {
     group: 'Lab',
-    description:
-      "The Lab's identity, contact details and site copy. Also used for SEO and schema.org markup.",
+    description: "The site's own words, and the lab's details.",
   },
   access: {
     read: () => true,
   },
   fields: [
-    // Identity
     {
-      name: 'name',
-      type: 'text',
-      required: true,
-      admin: {
-        description: 'Full lab name',
-      },
-    },
-    {
-      name: 'shortName',
-      type: 'text',
-      admin: {
-        description: 'Acronym or short name',
-      },
-    },
-    {
-      name: 'description',
-      type: 'textarea',
-      admin: {
-        description: 'Brief description for SEO and schema.org (1-2 sentences)',
-      },
-    },
-
-    // Site copy: the prose a Lab's site shows that no record holds. Contact
-    // details, socials, logo and the recruitment window are their own fields below.
-    {
-      name: 'headline',
-      type: 'text',
-      admin: {
-        description: 'One line on what the Lab does. The home page leads with it.',
-      },
-    },
-    {
-      name: 'intro',
-      type: 'textarea',
-      admin: {
-        description: 'A short paragraph under the headline on the home page.',
-      },
-    },
-    {
-      name: 'about',
-      type: 'richText',
-      admin: {
-        description: 'The About page: what the Lab does, how it works, its history.',
-      },
-    },
-
-    // Parent Institution
-    {
-      name: 'parentOrganization',
-      type: 'group',
-      admin: {
-        description: 'The university or institution the lab belongs to',
-      },
-      fields: [
+      // Unnamed tabs: the fields keep their paths, whichever tab they sit on.
+      type: 'tabs',
+      tabs: [
         {
-          name: 'name',
-          type: 'text',
-        },
-        {
-          name: 'url',
-          type: 'text',
-          admin: {
-            description: 'Institution website',
-          },
-        },
-        {
-          name: 'department',
-          type: 'text',
-          admin: {
-            description: 'Department or school (e.g., "Department of ECE")',
-          },
-        },
-      ],
-    },
-
-    // Contact
-    {
-      name: 'email',
-      type: 'email',
-      admin: {
-        description: 'Lab contact email',
-      },
-    },
-    {
-      name: 'url',
-      type: 'text',
-      admin: {
-        description: 'Lab website URL (canonical, used in schema.org)',
-      },
-    },
-    {
-      name: 'logo',
-      type: 'upload',
-      relationTo: 'media',
-      admin: {
-        description: 'Lab logo for schema.org and social sharing',
-      },
-    },
-
-    // Location
-    {
-      name: 'location',
-      type: 'group',
-      fields: [
-        {
-          name: 'address',
-          type: 'text',
-          admin: {
-            description: 'Street address (optional)',
-          },
-        },
-        {
-          name: 'city',
-          type: 'text',
-        },
-        {
-          name: 'country',
-          type: 'text',
-        },
-      ],
-    },
-
-    // Social/External Links
-    {
-      name: 'socials',
-      type: 'array',
-      admin: {
-        description: 'Social media and external profiles (used for schema.org sameAs)',
-      },
-      fields: [
-        {
-          name: 'platform',
-          type: 'select',
-          required: true,
-          options: [
-            { label: 'X (Twitter)', value: 'x' },
-            { label: 'GitHub', value: 'github' },
-            { label: 'LinkedIn', value: 'linkedin' },
-            { label: 'Facebook', value: 'facebook' },
-            { label: 'Google Scholar', value: 'google-scholar' },
-            { label: 'YouTube', value: 'youtube' },
-            { label: 'ResearchGate', value: 'researchgate' },
+          label: 'Home page',
+          fields: [
+            {
+              name: 'headline',
+              type: 'text',
+              admin: { description: 'One line on what the lab does. The home page opens with it.' },
+            },
+            {
+              name: 'intro',
+              type: 'textarea',
+              admin: { description: 'The short paragraph under it.' },
+            },
+            // Curated Organization lists. Ordered relationships rather than per-record
+            // flags, because the order is editorial (the home logo strip reads left
+            // to right) and a checkbox on Organization cannot express it.
+            {
+              name: 'homePartners',
+              label: 'Partner logos',
+              type: 'relationship',
+              relationTo: 'organizations',
+              hasMany: true,
+              admin: { description: 'Shown in this order. Give each organization a logo.' },
+            },
           ],
         },
         {
-          name: 'url',
-          type: 'text',
-          required: true,
-        },
-      ],
-    },
-
-    // Identifiers for Linked Data
-    {
-      name: 'identifiers',
-      type: 'group',
-      admin: {
-        description: 'External identifiers for linked data and schema.org sameAs',
-      },
-      fields: [
-        {
-          name: 'ror_id',
-          label: 'ROR ID',
-          type: 'text',
-          admin: {
-            description: 'Research Organization Registry identifier',
-          },
-        },
-        {
-          name: 'wikidata_id',
-          label: 'Wikidata ID',
-          type: 'text',
-          admin: {
-            description: 'Wikidata Q-number (e.g., Q123456)',
-          },
-        },
-        {
-          name: 'openalex_id',
-          label: 'OpenAlex ID',
-          type: 'text',
-          admin: {
-            description: 'OpenAlex institution identifier',
-          },
-        },
-      ],
-    },
-
-    // Founding
-    {
-      name: 'foundingDate',
-      type: 'date',
-      admin: {
-        description: 'When was the lab established?',
-        date: {
-          pickerAppearance: 'dayOnly',
-          displayFormat: 'yyyy',
-        },
-      },
-    },
-
-    // Curated Organization lists. Ordered relationships rather than per-record
-    // flags, because the order is editorial (the home logo strip reads left
-    // to right) and a checkbox on Organization cannot express it.
-    {
-      name: 'homePartners',
-      type: 'relationship',
-      relationTo: 'organizations',
-      hasMany: true,
-      admin: {
-        description:
-          'Organizations shown in the home page partner strip, in display order. Give each a logo.',
-      },
-    },
-    {
-      name: 'collaborators',
-      type: 'relationship',
-      relationTo: 'organizations',
-      hasMany: true,
-      admin: {
-        description: 'Organizations listed as collaborating institutions, in display order',
-      },
-    },
-
-    // Recruitment
-    {
-      name: 'recruitment',
-      type: 'group',
-      admin: {
-        description:
-          'Current recruitment window shown on Join Us. Leave both empty when none is announced.',
-      },
-      fields: [
-        {
-          type: 'row',
+          label: 'About',
           fields: [
             {
-              name: 'opens',
-              type: 'date',
-              admin: { width: '50%', date: { pickerAppearance: 'dayOnly' } },
+              name: 'about',
+              label: 'About page',
+              type: 'richText',
+              admin: { description: 'What the lab does, how it works, and its history.' },
             },
             {
-              name: 'closes',
-              type: 'date',
-              admin: { width: '50%', date: { pickerAppearance: 'dayOnly' } },
-              validate: (value, { siblingData }) => {
-                const opens = (siblingData as { opens?: string | null })?.opens
-                if (value && opens && new Date(value) < new Date(opens)) {
-                  return 'Closing date must be on or after the opening date.'
-                }
-                return true
+              name: 'collaborators',
+              label: 'Collaborating institutions',
+              type: 'relationship',
+              relationTo: 'organizations',
+              hasMany: true,
+              admin: { description: 'Listed in this order.' },
+            },
+          ],
+        },
+        {
+          label: 'Join us',
+          fields: [
+            {
+              name: 'recruitment',
+              label: 'Next intake',
+              type: 'group',
+              admin: {
+                description: 'Leave both empty when no dates are announced.',
+                hideGutter: true,
+              },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'opens',
+                      type: 'date',
+                      admin: {
+                        width: '50%',
+                        date: { displayFormat: 'd MMMM yyyy', pickerAppearance: 'dayOnly' },
+                      },
+                    },
+                    {
+                      name: 'closes',
+                      type: 'date',
+                      admin: {
+                        width: '50%',
+                        date: { displayFormat: 'd MMMM yyyy', pickerAppearance: 'dayOnly' },
+                      },
+                      validate: (value, { siblingData }) => {
+                        const opens = (siblingData as { opens?: string | null })?.opens
+                        if (value && opens && new Date(value) < new Date(opens)) {
+                          return 'Closing date must be on or after the opening date.'
+                        }
+                        return true
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              name: 'joinUs',
+              label: 'Join us page',
+              type: 'richText',
+              admin: {
+                description:
+                  'Who can join and how to apply. The apply button writes to the email under Contact.',
               },
             },
           ],
         },
+        {
+          label: 'Contact',
+          fields: [
+            { name: 'email', type: 'email' },
+            {
+              name: 'location',
+              type: 'group',
+              label: false,
+              admin: { hideGutter: true },
+              fields: [
+                { name: 'address', label: 'Street address', type: 'text' },
+                {
+                  type: 'row',
+                  fields: [
+                    { name: 'city', type: 'text', admin: { width: '50%' } },
+                    { name: 'country', type: 'text', admin: { width: '50%' } },
+                  ],
+                },
+              ],
+            },
+            {
+              name: 'socials',
+              label: 'Social profiles',
+              type: 'array',
+              labels: { singular: 'Profile', plural: 'Profiles' },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'platform',
+                      type: 'select',
+                      required: true,
+                      options: [
+                        { label: 'X (Twitter)', value: 'x' },
+                        { label: 'GitHub', value: 'github' },
+                        { label: 'LinkedIn', value: 'linkedin' },
+                        { label: 'Facebook', value: 'facebook' },
+                        { label: 'Google Scholar', value: 'google-scholar' },
+                        { label: 'YouTube', value: 'youtube' },
+                        { label: 'ResearchGate', value: 'researchgate' },
+                      ],
+                      admin: { width: '40%' },
+                    },
+                    {
+                      name: 'url',
+                      label: 'URL',
+                      type: 'text',
+                      required: true,
+                      validate: webAddress({ required: true }),
+                      admin: { placeholder: 'https://', width: '60%' },
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          label: 'Name & search',
+          description: 'What the lab is called, and what search engines are told about it.',
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                { name: 'name', type: 'text', required: true, admin: { width: '70%' } },
+                { name: 'shortName', type: 'text', admin: { width: '30%' } },
+              ],
+            },
+            {
+              name: 'description',
+              type: 'textarea',
+              admin: { description: 'One or two sentences, for search results and link previews.' },
+            },
+            { name: 'logo', type: 'upload', relationTo: 'media' },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'url',
+                  label: 'Website address',
+                  type: 'text',
+                  validate: webAddress(),
+                  admin: { placeholder: 'https://', width: '70%' },
+                },
+                {
+                  name: 'foundingDate',
+                  label: 'Founded',
+                  type: 'date',
+                  admin: {
+                    width: '30%',
+                    date: {
+                      displayFormat: 'yyyy',
+                      overrides: { showMonthYearPicker: false, showYearPicker: true },
+                      pickerAppearance: 'monthOnly',
+                    },
+                  },
+                },
+              ],
+            },
+            {
+              name: 'parentOrganization',
+              label: 'University or institution',
+              type: 'group',
+              admin: { hideGutter: true },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    { name: 'name', type: 'text', admin: { width: '50%' } },
+                    {
+                      name: 'department',
+                      type: 'text',
+                      admin: { placeholder: 'Department of ECE', width: '50%' },
+                    },
+                  ],
+                },
+                {
+                  name: 'url',
+                  label: 'Website',
+                  type: 'text',
+                  validate: webAddress(),
+                  admin: { placeholder: 'https://' },
+                },
+              ],
+            },
+            {
+              type: 'collapsible',
+              label: 'IDs for search engines',
+              admin: { initCollapsed: true },
+              fields: [
+                {
+                  name: 'identifiers',
+                  type: 'group',
+                  label: false,
+                  admin: { hideGutter: true },
+                  fields: [
+                    { name: 'ror_id', label: 'ROR ID', type: 'text' },
+                    {
+                      name: 'wikidata_id',
+                      label: 'Wikidata ID',
+                      type: 'text',
+                      admin: { placeholder: 'Q123456' },
+                    },
+                    { name: 'openalex_id', label: 'OpenAlex ID', type: 'text' },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
       ],
     },
-    {
-      name: 'joinUs',
-      label: 'Join Us',
-      type: 'richText',
-      admin: {
-        description:
-          'The Join Us page: who can join and how to apply. The apply link uses the contact email above.',
-      },
-    },
-
     {
       name: 'onboardingCompleted',
       type: 'checkbox',
       defaultValue: false,
-      admin: {
-        hidden: true,
-      },
+      admin: { hidden: true },
     },
   ],
   hooks: {

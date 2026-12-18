@@ -4,7 +4,9 @@ import { anyone } from '../../access/anyone'
 import { hasPermission } from '../../utilities/checkPermission'
 import { slugField } from '../../fields/slug'
 import { provenanceFields } from '../../fields/provenance'
-import { isValidExternalHttpUrl } from '../../utilities/validation'
+import { datePrecisionField, preciseDateAdmin } from '../../fields/datePrecision'
+import { webAddress } from '../../fields/validate'
+import { listTabs } from '../../admin/tabs'
 
 /**
  * News - The Lab's dated announcements: papers accepted, events held,
@@ -29,8 +31,18 @@ const News: CollectionConfig = {
   admin: {
     group: 'Content',
     useAsTitle: 'title',
-    defaultColumns: ['title', 'type', 'date'],
-    description: 'Dated announcements shown on the News page',
+    components: {
+      beforeListTable: listTabs([
+        { label: 'All' },
+        { label: 'Academic', where: [{ type: { equals: 'academic' } }] },
+        { label: 'Events', where: [{ type: { equals: 'event' } }] },
+        { label: 'Community', where: [{ type: { equals: 'community' } }] },
+        { label: 'No photo', where: [{ photo: { exists: false } }] },
+      ]),
+    },
+    defaultColumns: ['title', 'date', 'type', 'photo'],
+    pagination: { defaultLimit: 25 },
+    useAsThumbnail: 'photo',
   },
   defaultSort: '-date',
   fields: [
@@ -48,27 +60,9 @@ const News: CollectionConfig = {
           type: 'date',
           required: true,
           index: true,
-          admin: {
-            width: '50%',
-            date: { pickerAppearance: 'dayOnly' },
-          },
+          admin: preciseDateAdmin('50%'),
         },
-        {
-          name: 'datePrecision',
-          type: 'select',
-          required: true,
-          defaultValue: 'day',
-          options: [
-            { label: 'Exact day', value: 'day' },
-            { label: 'Month only', value: 'month' },
-            { label: 'Year only', value: 'year' },
-          ],
-          admin: {
-            width: '50%',
-            description:
-              'How much of the date the source actually states. The site never prints a day or month that was not given.',
-          },
-        },
+        datePrecisionField('day', { required: true, width: '50%' }),
       ],
     },
     {
@@ -99,12 +93,10 @@ const News: CollectionConfig = {
       name: 'url',
       label: 'Link',
       type: 'text',
-      validate: (value) => {
-        if (!value) return true
-        return isValidExternalHttpUrl(value) || 'Link must be a valid http:// or https:// URL.'
-      },
+      validate: webAddress(),
       admin: {
-        description: 'Optional external link (announcement, event page, press coverage)',
+        description: 'The announcement, event page or press coverage.',
+        placeholder: 'https://',
       },
     },
     provenanceFields(),

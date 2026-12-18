@@ -1,4 +1,4 @@
-import type { CollectionConfig } from 'payload'
+import { APIError, type CollectionConfig } from 'payload'
 import { authenticated } from '../../access/authenticated'
 import { isAdmin, isAdminFieldLevel } from '../../access/isAdmin'
 import { isAdminOrSelf } from '../../access/isAdminOrCreatedBy'
@@ -138,7 +138,12 @@ const Users: CollectionConfig = {
         )
 
         if (!hasOtherAdmin) {
-          throw new Error('Cannot remove the admin role from the last admin user.')
+          throw new APIError(
+            'Cannot remove the admin role from the last admin user.',
+            400,
+            undefined,
+            true,
+          )
         }
 
         return data
@@ -188,7 +193,7 @@ const Users: CollectionConfig = {
     beforeDelete: [
       async ({ id, req }) => {
         if (req.user?.id === id) {
-          throw new Error('Users cannot delete their own account.')
+          throw new APIError('Users cannot delete their own account.', 400, undefined, true)
         }
 
         const targetUser = await req.payload.findByID({
@@ -206,7 +211,7 @@ const Users: CollectionConfig = {
         const hasOtherAdmin = users.some((user: any) => user.id !== id && hasAdminRole(user))
 
         if (!hasOtherAdmin) {
-          throw new Error('Cannot delete the last admin user.')
+          throw new APIError('Cannot delete the last admin user.', 400, undefined, true)
         }
       },
     ],

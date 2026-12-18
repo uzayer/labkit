@@ -13,13 +13,16 @@ const ImportRuns: CollectionConfig = {
     singular: 'Import Run',
     plural: 'Import Runs',
   },
+  defaultSort: '-createdAt',
   admin: {
     group: 'Admin',
     useAsTitle: 'label',
-    defaultColumns: ['label', 'source', 'status', 'createdAt'],
+    defaultColumns: ['label', 'status', 'progress.created', 'progress.failed', 'createdAt'],
+    description: 'What each import brought in. A log: nothing here needs editing.',
   },
   access: {
-    create: isAdmin,
+    // Importers write these past access control. Nobody types one in.
+    create: () => false,
     delete: isAdmin,
     read: isAdmin,
     update: isAdmin,
@@ -29,9 +32,6 @@ const ImportRuns: CollectionConfig = {
       name: 'label',
       type: 'text',
       required: true,
-      admin: {
-        description: 'Human-readable label (e.g., "ORCID import — 0000-0002-1825-0097")',
-      },
     },
     {
       name: 'source',
@@ -61,35 +61,52 @@ const ImportRuns: CollectionConfig = {
       ],
     },
     {
-      name: 'params',
-      type: 'json',
-      admin: {
-        description: 'Source-specific input params (e.g., {orcid} or {doi})',
-      },
-    },
-    {
-      name: 'rawInput',
-      type: 'textarea',
-      admin: {
-        description: 'Raw pasted BibTeX/citation text, if applicable. Runs stay self-describing.',
-      },
-    },
-    {
-      name: 'candidates',
-      type: 'json',
-      admin: {
-        description: 'Staged snapshot: [{key, title, year, doi?, note?, selected, status}]',
-      },
-    },
-    {
       name: 'progress',
       type: 'group',
+      admin: { hideGutter: true },
       fields: [
-        { name: 'total', type: 'number', defaultValue: 0 },
-        { name: 'processed', type: 'number', defaultValue: 0 },
-        { name: 'created', type: 'number', defaultValue: 0 },
-        { name: 'skippedExisting', type: 'number', defaultValue: 0 },
-        { name: 'failed', type: 'number', defaultValue: 0 },
+        {
+          type: 'row',
+          fields: [
+            { name: 'total', label: 'Found', type: 'number', defaultValue: 0 },
+            { name: 'processed', label: 'Checked', type: 'number', defaultValue: 0 },
+            { name: 'created', label: 'Added', type: 'number', defaultValue: 0 },
+            { name: 'skippedExisting', label: 'Already here', type: 'number', defaultValue: 0 },
+            { name: 'failed', label: 'Failed', type: 'number', defaultValue: 0 },
+          ],
+        },
+      ],
+    },
+    {
+      name: 'error',
+      type: 'text',
+      admin: { condition: (data) => Boolean(data?.error) },
+    },
+    {
+      type: 'collapsible',
+      label: 'Technical details',
+      admin: { initCollapsed: true },
+      fields: [
+        {
+          name: 'params',
+          type: 'json',
+          admin: { description: 'What the import was started with, e.g. {orcid} or {doi}.' },
+        },
+        {
+          name: 'rawInput',
+          type: 'textarea',
+          admin: { description: 'The BibTeX or citations that were pasted in.' },
+        },
+        {
+          name: 'candidates',
+          type: 'json',
+          admin: { description: '[{key, title, year, doi?, note?, selected, status}]' },
+        },
+        {
+          name: 'reportSummary',
+          type: 'json',
+          admin: { description: 'ImportReport.toJSON(), once finished.' },
+        },
       ],
     },
     {
@@ -108,23 +125,14 @@ const ImportRuns: CollectionConfig = {
       ],
     },
     {
-      name: 'reportSummary',
-      type: 'json',
-      admin: {
-        description: 'Finalized ImportReport.toJSON() snapshot',
-      },
-    },
-    {
-      name: 'error',
-      type: 'text',
-    },
-    {
       name: 'startedAt',
       type: 'date',
+      admin: { position: 'sidebar', date: { pickerAppearance: 'dayAndTime' } },
     },
     {
       name: 'finishedAt',
       type: 'date',
+      admin: { position: 'sidebar', date: { pickerAppearance: 'dayAndTime' } },
     },
   ],
   versions: false,

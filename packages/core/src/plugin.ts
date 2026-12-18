@@ -20,6 +20,7 @@ import { labkitDashboard } from './dashboard/config'
 import { Features } from './globals/Features/config'
 import { type FeatureName, hiddenUnlessFeature } from './globals/Features/features'
 import { LabInfo } from './globals/LabInfo/config'
+import { ingestionEndpoints } from './ingestion/endpoints'
 import { importHydrateTask } from './ingestion/jobs/import-hydrate'
 import { onboardingEndpoints } from './onboarding/endpoints'
 import { ONBOARDING_PATH } from './onboarding/status'
@@ -39,11 +40,14 @@ import {
   templateGlobals,
 } from './template'
 import { generatePreviewPath } from './utilities/generatePreviewPath'
+import { type HiddenFields, hideFields } from './utilities/hideFields'
 import { serverUrl } from './utilities/serverUrl'
 
 export interface LabkitPluginOptions {
   /** Absolute path for Media uploads when no storage adapter handles them. Defaults to `<cwd>/public/media`. */
   mediaStaticDir?: string
+  /** Fields this Lab's site doesn't use, left out of the admin. See utilities/hideFields.ts. */
+  hiddenFields?: HiddenFields
 }
 
 const jobsAccess: JobsConfig['access'] = {
@@ -152,7 +156,7 @@ export const labkitPlugin =
         Roles,
       ],
       globals: [...templateGlobals, ...(config.globals ?? []), LabInfo, Features],
-      endpoints: [...(config.endpoints ?? []), ...onboardingEndpoints],
+      endpoints: [...(config.endpoints ?? []), ...onboardingEndpoints, ...ingestionEndpoints],
       jobs: {
         ...config.jobs,
         tasks: [...(config.jobs?.tasks ?? []), importHydrateTask],
@@ -173,5 +177,6 @@ export const labkitPlugin =
       },
     }
 
-    return applyMcp(await googleLoginPlugin()(await applyTemplatePlugins(withCore)))
+    const complete = await googleLoginPlugin()(await applyTemplatePlugins(withCore))
+    return applyMcp(hideFields(complete, options.hiddenFields ?? {}))
   }

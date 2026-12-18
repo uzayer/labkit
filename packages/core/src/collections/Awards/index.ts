@@ -1,10 +1,19 @@
 import type { CollectionConfig } from 'payload'
 
 import { anyone } from '../../access/anyone'
-import { hasPermission } from '../../utilities/checkPermission'
-import { validateAwards } from './hooks/validateAwards'
-import { populateOrganizationLabel } from './hooks/populateOrganizationLabel'
+import { listTabs } from '../../admin/tabs'
+import { personRow, personRowLabel } from '../../fields/person'
 import { provenanceFields } from '../../fields/provenance'
+import { relatedField } from '../../fields/related'
+import { webAddress, year } from '../../fields/validate'
+import { featuredField } from '../../fields/visibility'
+import { populateLabel } from '../../hooks/populateLabel'
+import { hasPermission } from '../../utilities/checkPermission'
+
+const peopleCell = {
+  path: '@labkit/core/client#PeopleCell',
+  clientProps: { custom: 'customRecipient' },
+}
 
 /**
  * Awards - Recognition for publications and projects
@@ -18,19 +27,27 @@ const Awards: CollectionConfig = {
     read: anyone,
     update: hasPermission('canManageContent'),
   },
+  defaultSort: ['-year', 'title'],
   admin: {
+    components: {
+      beforeListTable: listTabs([
+        { label: 'All' },
+        { label: 'Won by the lab', where: [{ scope: { equals: 'lab' } }] },
+        { label: 'Won by one person', where: [{ scope: { equals: 'personal' } }] },
+        { label: 'On the home page', where: [{ featured: { equals: true } }] },
+      ]),
+    },
     useAsTitle: 'title',
     group: 'Content',
-    defaultColumns: ['title', 'organization', 'category', 'year'],
+    defaultColumns: ['title', 'year', 'recipients', 'organizationLabel', 'featured'],
+    pagination: { defaultLimit: 25 },
   },
   fields: [
     {
       name: 'title',
       type: 'text',
       required: true,
-      admin: {
-        description: 'Award name (e.g., "Best Paper Award")',
-      },
+      admin: { placeholder: 'Best Paper Award' },
     },
     {
       type: 'row',
@@ -40,17 +57,15 @@ const Awards: CollectionConfig = {
           type: 'number',
           required: true,
           index: true,
-          admin: {
-            width: '25%',
-          },
+          validate: year({ required: true }),
+          admin: { width: '25%' },
         },
         {
           name: 'endYear',
+          label: 'Last year',
           type: 'number',
-          admin: {
-            description: 'For multi-year honors (e.g., fellowships)',
-            width: '25%',
-          },
+          validate: year(),
+          admin: { description: 'If it ran for several.', width: '25%' },
         },
         {
           name: 'category',
@@ -69,176 +84,73 @@ const Awards: CollectionConfig = {
             { label: 'Competition', value: 'competition' },
             { label: 'Other', value: 'other' },
           ],
+          admin: { width: '50%' },
+        },
+      ],
+    },
+    {
+      name: 'scope',
+      label: 'Who won it?',
+      type: 'radio',
+      defaultValue: 'lab',
+      options: [
+        { label: 'The lab', value: 'lab' },
+        { label: 'One person', value: 'personal' },
+      ],
+    },
+    {
+      name: 'recipients',
+      type: 'array',
+      labels: { singular: 'Person', plural: 'People' },
+      admin: {
+        components: { Cell: peopleCell, RowLabel: personRowLabel('customRecipient') },
+        initCollapsed: true,
+      },
+      fields: [personRow('customRecipient')],
+    },
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'organization',
+          label: 'Given by',
+          type: 'relationship',
+          relationTo: 'organizations',
+          admin: { width: '50%' },
+        },
+        {
+          name: 'organizationLabel',
+          label: 'Given by, as printed',
+          type: 'text',
           admin: {
+            description: 'Filled in from the organization, or type it yourself.',
+            placeholder: 'ACM CHI',
             width: '50%',
           },
         },
       ],
     },
     {
-      name: 'scope',
-      type: 'select',
-      defaultValue: 'lab',
-      options: [
-        { label: 'Lab', value: 'lab' },
-        { label: 'Personal', value: 'personal' },
-      ],
-      admin: {
-        description: 'Lab-wide recognition vs. a personal honor for one recipient',
-      },
-    },
-    {
-      name: 'recipients',
-      type: 'array',
-      admin: {
-        description:
-          'Who received this award. Each row is either a Team member or an external name.',
-      },
-      fields: [
-        {
-          type: 'row',
-          fields: [
-            {
-              name: 'teamMember',
-              type: 'relationship',
-              relationTo: 'team',
-              admin: {
-                width: '50%',
-                description: 'Select a team member',
-                condition: (_, siblingData) => !siblingData?.customRecipient?.name,
-              },
-              validate: (val, { siblingData }) => {
-                if (!val && !siblingData?.customRecipient?.name) {
-                  return 'Either select a team member or provide a custom recipient name.'
-                }
-                return true
-              },
-            },
-            {
-              name: 'customRecipient',
-              label: 'Custom Recipient',
-              type: 'group',
-              admin: {
-                width: '50%',
-                description:
-                  'Enter if recipient is not a team member (e.g., external collaborator).',
-                condition: (_, siblingData) => !siblingData?.teamMember,
-              },
-              fields: [
-                {
-                  name: 'name',
-                  type: 'text',
-                  admin: {
-                    description: 'Full name as it appears on the award record.',
-                  },
-                },
-                {
-                  name: 'orcid',
-                  label: 'ORCID',
-                  type: 'text',
-                  admin: {
-                    description: 'ORCID identifier, if known.',
-                    placeholder: '0000-0002-1825-0097',
-                  },
-                },
-                {
-                  name: 'dblpPid',
-                  label: 'DBLP PID',
-                  type: 'text',
-                  admin: {
-                    description: 'DBLP author identifier, if known (CS venues only).',
-                    placeholder: '73/10485',
-                  },
-                },
-                {
-                  name: 'affiliation',
-                  type: 'relationship',
-                  relationTo: 'organizations',
-                  admin: {
-                    description: 'Institutional affiliation, if known.',
-                  },
-                },
-                {
-                  name: 'affiliationLabel',
-                  type: 'text',
-                  admin: {
-                    description:
-                      'Affiliation as free text, when no Organization record exists (e.g. an OpenAlex affiliation without a ROR ID).',
-                  },
-                },
-              ],
-            },
-          ],
-        },
-      ],
-    },
-    // Granting organization group
-    {
-      type: 'collapsible',
-      label: 'Granting Organization',
-      admin: {
-        initCollapsed: false,
-      },
-      fields: [
-        {
-          name: 'organization',
-          type: 'relationship',
-          relationTo: 'organizations',
-          admin: {
-            description: 'Select from Organizations',
-          },
-        },
-        {
-          name: 'organizationLabel',
-          label: 'Or enter name manually',
-          type: 'text',
-          admin: {
-            description: 'Use if organization is not in the lookup table (e.g., "ACM CHI")',
-          },
-        },
-      ],
-    },
-    {
       name: 'url',
+      label: 'Link',
       type: 'text',
-      admin: {
-        description: 'Link to award announcement',
-      },
+      validate: webAddress(),
+      admin: { description: 'The announcement.', placeholder: 'https://' },
     },
-    // Sidebar fields
-    {
-      name: 'featured',
-      type: 'checkbox',
-      defaultValue: false,
-      admin: {
-        description: 'Show on homepage',
-        position: 'sidebar',
-      },
-    },
-    {
-      name: 'projects',
-      type: 'join',
-      collection: 'projects',
-      on: 'awards',
-      admin: {
-        position: 'sidebar',
-        allowCreate: false,
-      },
-    },
-    {
+
+    // SIDEBAR FIELDS
+    featuredField(),
+    relatedField({ name: 'projects', collection: 'projects', on: 'awards', columns: ['title'] }),
+    relatedField({
       name: 'publications',
-      type: 'join',
       collection: 'publications',
       on: 'awards',
-      admin: {
-        position: 'sidebar',
-        allowCreate: false,
-      },
-    },
+      columns: ['title', 'year'],
+    }),
     provenanceFields(),
   ],
   hooks: {
-    beforeChange: [validateAwards, populateOrganizationLabel],
+    beforeChange: [populateLabel('organization', 'organizationLabel', 'organizations')],
   },
   versions: false,
   authorship: false,
