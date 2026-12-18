@@ -14,12 +14,13 @@ import {
 } from '../../fields/form'
 import { personRow, personRowLabel } from '../../fields/person'
 import { provenanceFields } from '../../fields/provenance'
-import { quickStartField } from '../../fields/quickStart'
+import { quickStartAnswer, quickStartField } from '../../fields/quickStart'
 import { relatedField } from '../../fields/related'
 import { webAddress, year } from '../../fields/validate'
 import { featuredField } from '../../fields/visibility'
 import { populateLabel } from '../../hooks/populateLabel'
 import { hasPermission } from '../../utilities/checkPermission'
+import { linkWinningPaper } from './linkWinningPaper'
 
 const peopleCell = {
   path: '@labkit/core/client#PeopleCell',
@@ -56,6 +57,7 @@ const Awards: CollectionConfig = {
   },
   fields: [
     quickStartField('StartAward'),
+    quickStartAnswer('wonByPaper'),
     {
       type: 'row',
       fields: [
@@ -173,6 +175,7 @@ const Awards: CollectionConfig = {
   ],
   hooks: {
     beforeChange: [populateLabel('organization', 'organizationLabel', 'organizations')],
+    afterChange: [linkWinningPaper],
   },
   versions: keepHistory,
   authorship: false,

@@ -4,9 +4,10 @@ import { anyone } from '../../access/anyone'
 import { hasPermission } from '../../utilities/checkPermission'
 import { listTabs } from '../../admin/tabs'
 import { asChoices, fold, titleInput } from '../../fields/form'
-import { quickStartField } from '../../fields/quickStart'
+import { quickStartAnswer, quickStartField } from '../../fields/quickStart'
 import { relatedField } from '../../fields/related'
 import { webAddress } from '../../fields/validate'
+import { linkPrintedPapers } from './hooks/linkPrintedPapers'
 import { warnDuplicateVenue } from './hooks/warnDuplicateVenue'
 
 /**
@@ -47,6 +48,7 @@ const Venues: CollectionConfig = {
   },
   fields: [
     quickStartField('StartVenue'),
+    quickStartAnswer('printedAs'),
     {
       name: 'name',
       type: 'text',
@@ -136,6 +138,7 @@ const Venues: CollectionConfig = {
   ],
   hooks: {
     beforeChange: [warnDuplicateVenue],
+    afterChange: [linkPrintedPapers],
   },
   // No versions - simple lookup table
   versions: false,

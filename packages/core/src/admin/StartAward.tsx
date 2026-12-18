@@ -1,4 +1,5 @@
 'use client'
+import { useForm } from '@payloadcms/ui'
 import React, { useState } from 'react'
 
 import type { Publication } from '../types'
@@ -20,10 +21,11 @@ const recipients = (paper: Publication) =>
         ),
   )
 
-/** Starts an Award from the paper that won it. The paper is where the two are linked. */
+/** Starts an Award from the paper that won it. Saving it adds it to that paper. */
 export function StartAward() {
   const { find } = useApi()
   const { fill } = useFillForm()
+  const { dispatchFields } = useForm()
   const [picked, setPicked] = useState<(PickedLink | PickedRecord)[]>([])
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<QuickStartMessage | null>(null)
@@ -46,9 +48,10 @@ export function StartAward() {
         text: error ?? 'That paper is no longer here. Pick another.',
       })
     }
-    setMessage({
-      text: `${fill({ recipients: recipients(paper) })} To show the award on the paper, add it there once it is saved.`,
-    })
+    const filledIn = fill({ recipients: recipients(paper) })
+    // linkWinningPaper reads it once the award is saved.
+    dispatchFields({ type: 'UPDATE', path: 'wonByPaper', valid: true, value: paper.id })
+    setMessage({ text: `${filledIn} Saving the award adds it to the paper.` })
   }
 
   return (
