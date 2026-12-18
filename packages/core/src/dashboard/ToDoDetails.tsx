@@ -1,5 +1,5 @@
 'use client'
-import { Button } from '@payloadcms/ui'
+import { Button, toast } from '@payloadcms/ui'
 import { Check } from 'lucide-react'
 import React, { useEffect, useRef, useState } from 'react'
 
@@ -9,15 +9,34 @@ import { messageOf, useSave } from './useSave'
 type Tab = 'papers' | 'people'
 
 const TABS = {
-  papers: { action: 'Add links', label: 'of papers can be opened', missing: 'have no link' },
-  people: { action: 'Add photos', label: 'of people have a photo', missing: 'have none' },
+  papers: {
+    action: 'Add links',
+    excuse: 'No link exists',
+    excuseField: 'noLink',
+    label: 'of papers can be opened',
+    missing: 'have no link',
+    path: '/publications',
+  },
+  people: {
+    action: 'Add photos',
+    excuse: 'They’d rather not',
+    excuseField: 'noPhoto',
+    label: 'of people have a photo',
+    missing: 'have none',
+    path: '/team',
+  },
 }
 
 /** Papers without a link and people without a photo, drawn as gaps and filled one by one. */
 export function ToDoDetails({ papers, people }: { papers: Detail[]; people: Detail[] }) {
   const groups = { papers, people }
+  const save = useSave()
   const [fixed, setFixed] = useState<string[]>([])
-  const isGap = (detail: Detail) => !detail.ok && !fixed.includes(detail.id)
+  const [excused, setExcused] = useState(() =>
+    [...papers, ...people].filter((detail) => detail.excused).map(({ id }) => id),
+  )
+  const isExcused = (detail: Detail) => excused.includes(detail.id)
+  const isGap = (detail: Detail) => !detail.ok && !fixed.includes(detail.id) && !isExcused(detail)
   const [tab, setTab] = useState<Tab>(papers.some(isGap) ? 'papers' : 'people')
   const [selected, setSelected] = useState<string | null>(null)
   const gaps = groups[tab].filter(isGap)
@@ -25,6 +44,23 @@ export function ToDoDetails({ papers, people }: { papers: Detail[]; people: Deta
 
   /** The gap after this one, going round, so skipping never ends the list early. */
   const next = () => gaps[(gaps.indexOf(current!) + 1) % gaps.length]!.id
+
+  const leaveOut = async (detail: Detail) => {
+    const { excuse, excuseField, path } = TABS[tab]
+    await save('PATCH', `${path}/${detail.id}`, { [excuseField]: true })
+    setSelected(gaps.length > 1 ? next() : null)
+    setExcused((ids) => [...ids, detail.id])
+    toast.success(`${excuse}: ${detail.label}`, {
+      action: {
+        label: 'Undo',
+        onClick: () =>
+          void save('PATCH', `${path}/${detail.id}`, { [excuseField]: false }).then(
+            () => setExcused((ids) => ids.filter((id) => id !== detail.id)),
+            (error) => toast.error(messageOf(error)),
+          ),
+      },
+    })
+  }
 
   const cell = (detail: Detail, children?: React.ReactNode) =>
     isGap(detail) ? (
@@ -40,7 +76,12 @@ export function ToDoDetails({ papers, people }: { papers: Detail[]; people: Deta
         {children}
       </button>
     ) : (
-      <span data-new={fixed.includes(detail.id) || undefined} key={detail.id} title={detail.label}>
+      <span
+        data-excused={isExcused(detail) || undefined}
+        data-new={fixed.includes(detail.id) || undefined}
+        key={detail.id}
+        title={isExcused(detail) ? `${detail.label} (${TABS[tab].excuse})` : detail.label}
+      >
         {children}
       </span>
     )
@@ -50,7 +91,7 @@ export function ToDoDetails({ papers, people }: { papers: Detail[]; people: Deta
       <h2>Fill in the details</h2>
       <div className="labkit-scores">
         {(['papers', 'people'] as const).map((key) => {
-          const all = groups[key]
+          const all = groups[key].filter((detail) => !isExcused(detail))
           if (!all.length) return null
           const left = all.filter(isGap).length
           return (
@@ -112,6 +153,7 @@ export function ToDoDetails({ papers, people }: { papers: Detail[]; people: Deta
               setSelected(gaps.length > 1 ? next() : null)
               setFixed((ids) => [...ids, current.id])
             }}
+            onLeaveOut={() => leaveOut(current)}
             tab={tab}
           />
         </div>
@@ -181,7 +223,17 @@ function Gaps(props: { children: React.ReactNode; className: string }) {
   )
 }
 
-function Fix({ detail, onFixed, tab }: { detail: Detail; onFixed: () => void; tab: Tab }) {
+function Fix({
+  detail,
+  onFixed,
+  onLeaveOut,
+  tab,
+}: {
+  detail: Detail
+  onFixed: () => void
+  onLeaveOut: () => Promise<void>
+  tab: Tab
+}) {
   const save = useSave()
   const [value, setValue] = useState('')
   const [busy, setBusy] = useState(false)
@@ -189,12 +241,12 @@ function Fix({ detail, onFixed, tab }: { detail: Detail; onFixed: () => void; ta
   const input = useRef<HTMLInputElement>(null)
   useEffect(() => input.current?.focus({ preventScroll: true }), [])
 
-  const run = async (change: () => Promise<unknown>) => {
+  const run = async (change: () => Promise<unknown>, done = onFixed) => {
     setBusy(true)
     setError('')
     try {
       await change()
-      onFixed()
+      done()
     } catch (failure) {
       const message = messageOf(failure)
       // Payload's own words for a DOI that is taken.
@@ -273,6 +325,14 @@ function Fix({ detail, onFixed, tab }: { detail: Detail; onFixed: () => void; ta
             {busy ? 'Saving' : 'Choose a photo'}
           </label>
         )}
+        <Button
+          buttonStyle="ghost"
+          disabled={busy}
+          margin={false}
+          onClick={() => void run(onLeaveOut, () => {})}
+        >
+          {TABS[tab].excuse}
+        </Button>
       </div>
       {error && (
         <small className="labkit-job__error" role="alert">

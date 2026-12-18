@@ -1,6 +1,6 @@
 import type { CollectionSlug, PayloadRequest, SanitizedPermissions, Where } from 'payload'
 
-import { withoutLink } from '../collections/Publications/withoutLink'
+import { needsLink } from '../collections/Publications/withoutLink'
 import { readFeaturesForRequest } from '../globals/Features/features'
 import { readLabInfo } from '../onboarding/status'
 import { TO_DO_PATH } from './paths'
@@ -17,9 +17,11 @@ const STALE_NEWS_MONTHS = 6
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
-export const withoutPhoto: Where[] = [
+/** People on the site a photo could still be added for. */
+export const needsPhoto: Where[] = [
   { displayInWebsite: { equals: true } },
   { photo: { exists: false } },
+  { noPhoto: { not_equals: true } },
 ]
 
 /** Often only the end year is known, stored as its 1 January, so wait for the year to pass. */
@@ -58,8 +60,8 @@ export const listHref = (adminRoute: string, slug: string, conditions: Where[] =
 
 /**
  * What the Lab should fix, most visible to a visitor first. Every item is derived from
- * data, so it drops off by itself once the work is done; nothing is stored. Only what this
- * person may fix.
+ * data, so it drops off by itself once the work is done. Only `noLink` and `noPhoto` are
+ * stored, for a gap that will never be filled. Only what this person may fix.
  */
 export async function getAttentionItems(
   req: PayloadRequest,
@@ -88,8 +90,8 @@ export async function getAttentionItems(
           sort: '-date',
         })
       : null,
-    may?.team?.update ? count('team', withoutPhoto) : 0,
-    may?.publications?.update ? count('publications', withoutLink) : 0,
+    may?.team?.update ? count('team', needsPhoto) : 0,
+    may?.publications?.update ? count('publications', needsLink) : 0,
     features.researchThemes && may?.['research-themes']?.create ? count('research-themes') : null,
     // A Lab set up without the wizard keeps its leftovers under Admin, off the dashboard.
     labInfo.onboardingCompleted && may?.['review-items']?.update

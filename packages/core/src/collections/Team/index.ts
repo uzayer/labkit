@@ -13,6 +13,7 @@ import {
   tip,
   titleInput,
 } from '../../fields/form'
+import { leaveOutField } from '../../fields/leaveOut'
 import { quickStartField } from '../../fields/quickStart'
 import { slugField } from '../../fields/slug'
 import { relatedField } from '../../fields/related'
@@ -293,6 +294,12 @@ const Team: CollectionConfig = {
 
     // SIDEBAR FIELDS
     displayInWebsiteField(),
+    leaveOutField(
+      'noPhoto',
+      'They’d rather not have a photo',
+      ({ displayInWebsite, photo }) => displayInWebsite && !photo,
+      'sidebar',
+    ),
     ...slugField('name', { fallback: composeFullName }),
     {
       name: 'startYear',

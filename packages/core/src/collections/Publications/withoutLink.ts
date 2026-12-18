@@ -8,3 +8,6 @@ export const withoutLink: Where[] = [
   { 'pdf.link': { exists: false } },
   { 'pdf.upload': { exists: false } },
 ]
+
+/** The ones someone can still do something about. */
+export const needsLink: Where[] = [...withoutLink, { noLink: { not_equals: true } }]

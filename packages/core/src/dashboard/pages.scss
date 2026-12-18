@@ -365,7 +365,7 @@
 // Fill in the details
 .labkit-scores {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   gap: 12px;
 
   > div {
@@ -451,7 +451,13 @@
 
   &__field {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
+
+    > input {
+      flex: 1 1 14rem;
+      width: auto;
+    }
   }
 
   &__file {
@@ -519,6 +525,12 @@
     > [data-new] {
       background: var(--color-bg-success);
     }
+
+    // Will never have a link: there, but not counted.
+    > [data-excused] {
+      background: none;
+      box-shadow: inset 0 0 0 1px var(--color-border-strong);
+    }
   }
 
   small {
@@ -567,6 +579,41 @@
   > [data-new] {
     background: var(--color-bg-success);
     color: var(--color-text-onsuccess);
+  }
+}
+
+// Import from ORCID
+.labkit-import {
+  max-width: 960px;
+
+  form.labkit-widget {
+    max-width: 480px;
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+  }
+
+  // A long list, so its button stays in reach.
+  .labkit-onboarding__table + .labkit-onboarding__actions {
+    position: sticky;
+    bottom: 0;
+    padding-block: 12px;
+    background: var(--color-bg);
+  }
+
+  input[type='checkbox'] {
+    width: auto;
+  }
+
+  .labkit-widget &__error {
+    color: var(--color-text-danger);
+
+    &:empty {
+      display: none;
+    }
   }
 }
 

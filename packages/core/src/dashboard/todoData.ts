@@ -32,6 +32,8 @@ export interface Detail {
   /** A paper's title or a person's name. */
   label: string
   ok: boolean
+  /** Missing for good, so nobody is asked for it again. */
+  excused: boolean
   href: string
   year?: number
   photo?: string
@@ -90,7 +92,7 @@ export async function getToDo(
       ? payload.find({
           ...all,
           collection: 'publications',
-          select: { title: true, year: true },
+          select: { noLink: true, title: true, year: true },
           sort: ['year', 'title'],
           where: { displayInWebsite: { not_equals: false } },
         })
@@ -108,7 +110,7 @@ export async function getToDo(
           ...all,
           collection: 'team',
           depth: 1,
-          select: { name: true, photo: true },
+          select: { name: true, noPhoto: true, photo: true },
           sort: 'name',
           where: { displayInWebsite: { equals: true } },
         })
@@ -161,6 +163,7 @@ export async function getToDo(
       id: paper.id,
       label: paper.title,
       ok: !gaps.has(paper.id),
+      excused: gaps.has(paper.id) && Boolean(paper.noLink),
       href: `${list('publications')}/${paper.id}`,
       year: paper.year,
     })),
@@ -168,6 +171,7 @@ export async function getToDo(
       id: person.id,
       label: person.name ?? '',
       ok: Boolean(person.photo),
+      excused: !person.photo && Boolean(person.noPhoto),
       href: `${list('team')}/${person.id}`,
       photo: photoUrl(person.photo),
     })),

@@ -8,6 +8,7 @@ import * as migration_20261104_154345_schema_batch from './20261104_154345_schem
 import * as migration_20261218_121624_row_ids from './20261218_121624_row_ids'
 import * as migration_20261218_121626_sessions_and_media_originals from './20261218_121626_sessions_and_media_originals'
 import * as migration_20261218_134050_version_history from './20261218_134050_version_history'
+import * as migration_20261218_221341_missing_for_good from './20261218_221341_missing_for_good'
 
 export const migrations = [
   {
@@ -59,5 +60,10 @@ export const migrations = [
     up: migration_20261218_134050_version_history.up,
     down: migration_20261218_134050_version_history.down,
     name: '20261218_134050_version_history',
+  },
+  {
+    up: migration_20261218_221341_missing_for_good.up,
+    down: migration_20261218_221341_missing_for_good.down,
+    name: '20261218_221341_missing_for_good',
   },
 ]

@@ -15,6 +15,7 @@ import {
   asTitle,
 } from '../../fields/form'
 import { personRow, personRowLabel } from '../../fields/person'
+import { leaveOutField } from '../../fields/leaveOut'
 import { provenanceFields } from '../../fields/provenance'
 import { quickStartField } from '../../fields/quickStart'
 import { relatedField } from '../../fields/related'
@@ -239,6 +240,11 @@ const Publications: CollectionConfig = {
         placeholder: 'https://',
       },
     },
+    leaveOutField(
+      'noLink',
+      'No link to it exists',
+      ({ doi, externalUrl, pdf }) => !doi && !externalUrl && !pdf?.link && !pdf?.upload,
+    ),
     {
       type: 'row',
       fields: [

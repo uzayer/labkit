@@ -13,7 +13,7 @@ const STEP_NAV = [{ label: 'To do' }]
 /** Where the Lab fixes what the dashboard's To do card lists, without opening each record. */
 export function ToDo({ data }: { data: ToDoData }) {
   const { grants, news, other, papers, people } = data
-  const gaps = [...papers, ...people].some((detail) => !detail.ok)
+  const gaps = [...papers, ...people].some((detail) => !detail.ok && !detail.excused)
 
   return (
     <div className="labkit-todo">
