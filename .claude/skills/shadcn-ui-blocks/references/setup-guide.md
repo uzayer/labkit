@@ -5,7 +5,7 @@
 1. A React/Next.js project (or any framework supporting shadcn/ui)
 2. Tailwind CSS configured
 3. shadcn/ui initialized (`npx shadcn@latest init`)
-4. 1Password CLI (`op`) installed and authenticated
+4. A ShadcnBlocks API key, set directly or read through the 1Password CLI (`op`)
 
 ## Step-by-Step Setup
 

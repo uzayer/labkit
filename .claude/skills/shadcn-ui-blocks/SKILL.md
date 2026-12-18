@@ -1,6 +1,6 @@
 ---
 name: Shadcn UI & Blocks
-description: This skill should be used when the user asks to "build a frontend", "create a landing page", "add shadcn components", "install shadcn blocks", "set up shadcn", "add a hero section", "add pricing section", "build a UI with Tailwind", "use shadcnblocks", "add UI blocks", "add a contact form", "build a dashboard", "create an ecommerce page", "add a navbar", "add a footer", or is building any frontend that could leverage shadcn/ui components and Tailwind CSS. It provides knowledge of 1,338 premium blocks and 1,189 free components from ShadcnBlocks, enabling intelligent selection and installation of the right UI elements for any frontend task.
+description: Selects and installs ShadcnBlocks page sections (premium, API key required) and free shadcn/ui components. Use when the user wants shadcn or ShadcnBlocks UI, or wants to assemble a page or section from pre-built Tailwind blocks.
 ---
 
 # Shadcn UI & ShadcnBlocks Integration
@@ -241,7 +241,7 @@ This creates `components.json` in the project root.
 Check if `components.json` already has the `@shadcnblocks` registry. If not, run:
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT}/skills/shadcn-ui/scripts/setup-shadcnblocks.sh" .
+bash .claude/skills/shadcn-ui-blocks/scripts/setup-shadcnblocks.sh .
 ```
 
 This adds the `@shadcnblocks` registry to `components.json` and sets `SHADCNBLOCKS_API_KEY` in `.env`.
@@ -331,7 +331,7 @@ The ShadcnBlocks API key can be provided in multiple ways (checked in order):
 Retrieve the key using the helper script:
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT}/skills/shadcn-ui/scripts/get-api-key.sh"
+bash .claude/skills/shadcn-ui-blocks/scripts/get-api-key.sh
 ```
 
 **Security:** Never hardcode the API key in source files. Always use `.env` with `SHADCNBLOCKS_API_KEY` and ensure `.env` is in `.gitignore`.
