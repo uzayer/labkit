@@ -7,6 +7,7 @@ import type { Award, Grant, LabInfo, Media, Organization, Publication, Team } fr
 
 import { slugOf, teamMemberName } from './format'
 import { loadSiteRecords, type SiteRecords } from './load'
+import { mediaVariant } from './media-variant'
 import { SITE_CACHE_TAG } from './tag'
 
 /**
@@ -151,8 +152,13 @@ function createSite(records: SiteRecords) {
 
   const mediaUrl = (value: Ref<Media>) => media(value)?.url ?? null
 
-  /** The 400px square crop for a face, or the full image where there's no such variant. */
-  const avatarUrl = (value: Ref<Media>) => media(value)?.variants?.avatar?.url ?? mediaUrl(value)
+  /** A variant's URL, or the full image's where there's no such variant. */
+  const variantUrl = (value: Ref<Media>, name: 'avatar' | 'card') => {
+    const doc = media(value)
+    return (doc && mediaVariant(doc, name)?.url) ?? mediaUrl(value)
+  }
+  /** The 400px square crop for a face. */
+  const avatarUrl = (value: Ref<Media>) => variantUrl(value, 'avatar')
 
   // Newest first; within a year, by date where known, then title.
   const publications = [...records.publications].sort(
@@ -179,6 +185,8 @@ function createSite(records: SiteRecords) {
     media,
     mediaUrl,
     avatarUrl,
+    /** The logo at 800px wide at most: it's drawn 32px tall. */
+    logoUrl: variantUrl(records.labInfo.logo, 'card'),
     venue,
     organization,
     organizationName,

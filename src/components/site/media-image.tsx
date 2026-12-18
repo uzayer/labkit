@@ -1,9 +1,10 @@
+import { mediaVariant } from '@/lib/site/media-variant'
 import type { Media } from '@/payload-types'
 import { cn } from '@/utils'
 
 /**
  * A Media image at its own proportions. Offers the 800px `card` variant next to
- * the full file where there is one; a small image or an SVG has no variant.
+ * the full file where there is one (see mediaVariant).
  */
 export function MediaImage({
   media,
@@ -14,7 +15,7 @@ export function MediaImage({
   sizes: string
   className?: string
 }) {
-  const card = media.variants?.card
+  const card = mediaVariant(media, 'card')
   const srcSet =
     card?.url && card.width && media.width && media.width > card.width
       ? `${card.url} ${card.width}w, ${media.url} ${media.width}w`

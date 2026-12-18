@@ -18,6 +18,7 @@ const webp = { format: 'webp', options: { quality: 80 } } as const
 // Store the main file as WebP. Each variant needs its own formatOptions: the
 // top-level setting only applies to the main file. Uploads arrive here already
 // upright, stripped of metadata and at most 2560px (see sanitizeImageUpload).
+// Payload cuts variants from the original, so they don't show an admin crop.
 export const mediaSharpConfig: SharpCollectionConfig = {
   formatOptions: webp,
   variants: [
