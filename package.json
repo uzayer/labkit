@@ -90,7 +90,7 @@
     "react-turnstile": "^1.1.5",
     "recharts": "2.15.4",
     "server-only": "^0.0.1",
-    "sharp": "0.35.5",
+    "sharp": "0.35.6",
     "simple-icons": "^16.36.0",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.0",
@@ -132,6 +132,9 @@
     "node": "^24.22.3"
   },
   "packageManager": "bun@1.4.2",
+  "overrides": {
+    "sharp": "0.35.6"
+  },
   "trustedDependencies": [
     "@google/genai",
     "esbuild",
