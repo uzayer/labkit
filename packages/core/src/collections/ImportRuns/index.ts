@@ -14,7 +14,7 @@ const ImportRuns: CollectionConfig = {
     plural: 'Import Runs',
   },
   admin: {
-    group: 'Import',
+    group: 'Admin',
     useAsTitle: 'label',
     defaultColumns: ['label', 'source', 'status', 'createdAt'],
   },

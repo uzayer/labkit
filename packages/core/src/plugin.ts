@@ -16,6 +16,7 @@ import Roles from './collections/Roles'
 import Team from './collections/Team'
 import Users from './collections/Users'
 import Venues from './collections/Venues'
+import { labkitDashboard } from './dashboard/config'
 import { Features } from './globals/Features/config'
 import { type FeatureName, hiddenUnlessFeature } from './globals/Features/features'
 import { LabInfo } from './globals/LabInfo/config'
@@ -93,6 +94,7 @@ export const labkitPlugin =
       admin: {
         ...config.admin,
         user: config.admin?.user ?? Users.slug,
+        dashboard: labkitDashboard(config.admin?.dashboard),
         livePreview: config.admin?.livePreview ?? {
           breakpoints: [
             { label: 'Mobile', name: 'mobile', width: 375, height: 667 },
@@ -106,7 +108,7 @@ export const labkitPlugin =
             ...(config.admin?.components?.afterLogin ?? []),
             ...(googleLoginActive ? ['@labkit/core/client#GoogleLoginButton'] : []),
           ],
-          // The setup link before the wizard is done, the leftover checklist after.
+          // The setup link, until the wizard is done.
           beforeDashboard: [
             '@labkit/core/rsc#DashboardSetup',
             ...(config.admin?.components?.beforeDashboard ?? []),
@@ -122,8 +124,8 @@ export const labkitPlugin =
         },
       },
       // Order is nav order: Payload renders groups in the order their first collection
-      // appears. Research first (what a Lab Editor came to do), then Reference Data,
-      // then Import, then the site's own collections, then the ungrouped base ones.
+      // appears. Content first (what a Lab Editor came to do), then Library, then Admin,
+      // then the site's own collections. Groups that only hold globals (Lab) come last.
       collections: [
         Publications,
         Team,

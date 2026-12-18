@@ -16,7 +16,7 @@ const Venues: CollectionConfig = {
     plural: 'Venues',
   },
   admin: {
-    group: 'Reference Data',
+    group: 'Library',
     useAsTitle: 'name',
     defaultColumns: ['name', 'shortName', 'type'],
     description: 'Conferences, journals, and other publication venues',

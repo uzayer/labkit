@@ -33,7 +33,7 @@ const Publications: CollectionConfig = {
   admin: {
     defaultColumns: ['title', 'year', 'type', 'venueLabel', 'displayInWebsite', 'featured'],
     useAsTitle: 'title',
-    group: 'Research',
+    group: 'Content',
   },
   fields: [
     {

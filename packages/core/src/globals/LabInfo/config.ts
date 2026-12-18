@@ -11,7 +11,7 @@ export const LabInfo: GlobalConfig = {
   slug: 'lab-info',
   label: 'Lab Info',
   admin: {
-    group: 'Settings',
+    group: 'Lab',
     description:
       "The Lab's identity, contact details and site copy. Also used for SEO and schema.org markup.",
   },

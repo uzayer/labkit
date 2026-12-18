@@ -16,7 +16,7 @@ const ReviewItems: CollectionConfig = {
     plural: 'Review Items',
   },
   admin: {
-    group: 'Import',
+    group: 'Admin',
     useAsTitle: 'value',
     defaultColumns: ['kind', 'value', 'status', 'createdAt'],
   },

@@ -48,7 +48,7 @@ There is no test framework. Run `bun run tsc` and `bun run lint`.
 - **Tailwind v4 bracket syntax** such as `w-[--x]` compiles to no CSS. Use `w-(--x)`. Grep for `-[--` whenever you import an older shadcn component.
 - **Person matching** in ingestion is Safe Match only: exact ORCID/DBLP ID or exact name, never fuzzy. Anything uncertain becomes a Review Item. See `packages/core/src/ingestion/people.ts`.
 - **Parked code:** `_`-prefixed folders (`_template-pages`, `_dashboard-kit`, `_dashboard-legacy`) compile but don't route. `/admin` is the only admin surface. Don't delete the dashboards: they've diverged from upstream, and porting them is out of scope.
-- **New research collections** go in an existing `admin.group`: Research, Reference Data, or Import.
+- **New research collections** go in an existing `admin.group`: Content, Library, or Admin.
 - **`packages/core`** (`@labkit/core`) is source-only TypeScript. Inside it, use relative imports: `@/` resolves to the app's `src/`. The app imports core only through its `exports` map, and admin components inside core are referenced as `@labkit/core/client#Name`.
 
 ## Docs

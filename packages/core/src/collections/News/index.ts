@@ -27,7 +27,7 @@ const News: CollectionConfig = {
     update: hasPermission('canManageContent'),
   },
   admin: {
-    group: 'Research',
+    group: 'Content',
     useAsTitle: 'title',
     defaultColumns: ['title', 'type', 'date'],
     description: 'Dated announcements shown on the News page',

@@ -5,6 +5,7 @@ import { revalidatePageConfig } from './hooks/revalidatePageConfig'
 export const PageConfig: GlobalConfig = {
   slug: 'page-config',
   admin: {
+    group: false,
     hidden: isAdminHidden,
   },
   access: {

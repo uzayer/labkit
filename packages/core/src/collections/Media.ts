@@ -59,6 +59,7 @@ export const createMedia = ({
 }: { staticDir?: string } = {}): CollectionConfig => ({
   slug: 'media',
   admin: {
+    group: 'Library',
     description:
       'Images and PDFs up to 4.5 MB. Larger files fail to upload, so shrink big photos first (2560px on the long side is plenty). Location and camera data is removed from images.',
   },

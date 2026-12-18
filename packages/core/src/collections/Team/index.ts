@@ -29,10 +29,12 @@ const Team: CollectionConfig = {
     read: anyone,
     update: hasPermission('canManageContent'),
   },
+  // Imported co-authors far outnumber the Team Members on the site, so those come first.
+  defaultSort: ['-displayInWebsite', 'name'],
   admin: {
     defaultColumns: ['name', 'role', 'title', 'displayInWebsite'],
     useAsTitle: 'name',
-    group: 'Research',
+    group: 'Content',
   },
   fields: [
     {

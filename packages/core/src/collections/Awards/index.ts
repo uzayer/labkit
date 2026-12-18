@@ -20,7 +20,7 @@ const Awards: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'title',
-    group: 'Research',
+    group: 'Content',
     defaultColumns: ['title', 'organization', 'category', 'year'],
   },
   fields: [

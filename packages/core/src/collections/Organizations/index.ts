@@ -17,7 +17,7 @@ const Organizations: CollectionConfig = {
     plural: 'Organizations',
   },
   admin: {
-    group: 'Reference Data',
+    group: 'Library',
     useAsTitle: 'name',
     defaultColumns: ['name', 'shortName', 'type'],
     description: 'Institutions, funders, and publishers referenced across the site',

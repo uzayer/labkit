@@ -37,6 +37,7 @@ export const Pages: CollectionConfig = {
     update: hasPermission('canManageContent'),
   },
   admin: {
+    group: false,
     hidden: isAdminHidden,
     defaultColumns: ['title', 'slug', 'updatedAt'],
     livePreview: {

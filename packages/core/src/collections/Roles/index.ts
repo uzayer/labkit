@@ -5,6 +5,8 @@ import { authenticated } from '../../access/authenticated'
 const Roles: CollectionConfig = {
   slug: 'roles',
   admin: {
+    // Two seeded roles cover every Lab so far. Still editable at its own URL.
+    group: false,
     useAsTitle: 'name',
     description: {
       en: 'Manage user roles and their permissions',

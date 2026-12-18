@@ -10,6 +10,7 @@ const Categories: CollectionConfig = {
     update: hasPermission('canManageContent'),
   },
   admin: {
+    group: false,
     hidden: isAdminHidden,
     useAsTitle: 'title',
   },

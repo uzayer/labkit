@@ -16,7 +16,7 @@ const ResearchThemes: CollectionConfig = {
   admin: {
     defaultColumns: ['title', 'slug', 'featured'],
     useAsTitle: 'title',
-    group: 'Research',
+    group: 'Library',
   },
   fields: [
     {

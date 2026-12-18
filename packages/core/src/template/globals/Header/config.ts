@@ -14,6 +14,7 @@ export const Header: GlobalConfig = {
     update: authenticated,
   },
   admin: {
+    group: false,
     hidden: isAdminHidden,
     description: 'Theme configuration (For live preview config has to be saved)',
     livePreview: {

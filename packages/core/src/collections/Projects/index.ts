@@ -56,7 +56,7 @@ export const createProjects = ({
   },
   admin: {
     defaultColumns: ['title', 'status', 'featured', 'startDate'],
-    group: 'Research',
+    group: 'Content',
     ...(previewURL && {
       livePreview: {
         url: ({ data, locale }) =>

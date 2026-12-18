@@ -83,7 +83,7 @@ export interface ChecklistItem {
 }
 
 /**
- * What a new Lab still has to do after the wizard. Every item is derived from
+ * What a Lab still has to fill in, for the dashboard. Every item is derived from
  * data, so it drops off by itself once the work is done; nothing is stored.
  */
 export async function getSetupChecklist(
@@ -117,7 +117,8 @@ export async function getSetupChecklist(
       href: `${collections}/research-themes/create`,
     })
   }
-  if (openReview > 0) {
+  // A Lab set up without the wizard keeps its leftovers under Admin, off the dashboard.
+  if (openReview > 0 && labInfo.onboardingCompleted) {
     items.push({
       key: 'review-items',
       label: `Work through ${openReview} open Review ${openReview === 1 ? 'Item' : 'Items'}`,

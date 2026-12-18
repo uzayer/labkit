@@ -89,11 +89,13 @@ Citation segmentation optionally uses Gemini when `GEMINI_API_KEY` is set, and *
 
 Collections are grouped so the Payload admin reads as a deliberate dashboard rather than an alphabetical dump.
 
-| Group              | Collections                                                  | Written by ingestion?                                                       |
-| ------------------ | ------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| **Research**       | Publications, Projects, Team, Grants, Awards, ResearchThemes | Publications yes; Team read-and-create-only for co-authors; the rest manual |
-| **Reference Data** | Venues, Organizations                                        | Yes, gated on a safe external identifier (ISSN / OpenAlex Source ID / ROR)  |
-| **Import**         | ImportRuns, ReviewItems                                      | Bookkeeping, written even on a dry run                                      |
+| Group       | Collections                                        | Written by ingestion?                                                                           |
+| ----------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| **Content** | Publications, Team, News, Projects, Awards, Grants | Publications yes; Team read-and-create-only for co-authors; the rest manual                     |
+| **Library** | ResearchThemes, Venues, Organizations, Media       | Venues and Organizations, gated on a safe external identifier (ISSN / OpenAlex Source ID / ROR) |
+| **Admin**   | ImportRuns, ReviewItems, Users, form submissions   | ImportRuns and ReviewItems: bookkeeping, written even on a dry run                              |
+
+Roles and the page-builder template's collections and globals are left out of the sidebar, but still open at their own admin URLs.
 
 Globals: **ThemeConfig**, **Header**, **Footer**, **PageConfig**, **LabInfo**.
 
@@ -127,7 +129,7 @@ Open `/admin` and create the first user, who is always an admin. LabKit then ope
 2. **Lab info:** name, short name, headline, description, contact email, location and logo.
 3. **Features:** which modules the site shows. Grants and Awards start off.
 4. **The first Import Run**, from the PI's ORCID record. Nothing is preselected, because an ORCID record covers a career, not a Lab. Filter by year, tick the Lab's works, and the page shows progress while LabKit hydrates them.
-5. **Done:** view the site, built from the Lab's records, Lab Info and Features. The dashboard then keeps a checklist of what's left (Team photos, Research Themes, the review queue), which empties as the work gets done.
+5. **Done:** view the site, built from the Lab's records, Lab Info and Features. The dashboard's **Needs attention** card then lists what's left (Team photos, Research Themes, the review queue), and empties as the work gets done.
 
 ### Demo data
 

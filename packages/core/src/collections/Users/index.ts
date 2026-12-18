@@ -62,6 +62,7 @@ const Users: CollectionConfig = {
     maxLoginAttempts: 5,
   },
   admin: {
+    group: 'Admin',
     defaultColumns: ['name', 'email'],
     useAsTitle: 'name',
   },

@@ -26,7 +26,7 @@ const Grants: CollectionConfig = {
     update: hasPermission('canManageContent'),
   },
   admin: {
-    group: 'Research',
+    group: 'Content',
     useAsTitle: 'title',
     defaultColumns: ['title', 'funder', 'status', 'startDate'],
     description: 'Research grants and funding sources',
