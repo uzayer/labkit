@@ -589,7 +589,10 @@
     border-bottom: 1px solid var(--color-border);
 
     button {
+      display: inline-flex;
       flex: none;
+      align-items: center;
+      gap: 8px;
       padding: 8px 12px;
       border: 0;
       border-bottom: 2px solid transparent;
@@ -651,10 +654,54 @@
     }
   }
 
+  &__copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
   &__asks {
     display: flex;
     flex-direction: column;
     gap: 8px;
+
+    h3 {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+  }
+
+  &__limits {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px 32px;
+
+    h3 {
+      margin: 0 0 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    ul {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    li {
+      display: flex;
+      gap: 8px;
+    }
+
+    svg {
+      flex: none;
+      margin-top: 2px;
+      color: var(--color-text-secondary);
+    }
   }
 }
 
