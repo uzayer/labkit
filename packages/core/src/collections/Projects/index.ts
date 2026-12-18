@@ -262,6 +262,7 @@ export const createProjects = ({
     // SIDEBAR - Essential status/visibility controls only
     {
       name: 'status',
+      label: 'Progress',
       type: 'select',
       index: true,
       defaultValue: 'ongoing',

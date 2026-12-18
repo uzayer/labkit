@@ -158,7 +158,7 @@ const Publications: CollectionConfig = {
                 },
                 {
                   name: 'venueLabel',
-                  label: 'Venue as printed',
+                  label: 'Venue name',
                   type: 'text',
                   admin: {
                     description: 'Filled in from the venue. Change it to print something else.',

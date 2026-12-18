@@ -33,7 +33,7 @@ export function AddByDoi() {
       toast.success(
         result.status === 'exists'
           ? 'This paper is already here.'
-          : 'Filled in. Check it, then tick “Show on the site” and save.',
+          : 'Filled in. Check it, then tick “On the site” and save.',
       )
       router.push(`${config.routes.admin}/collections/publications/${result.id}`)
     } catch {

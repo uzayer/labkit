@@ -59,7 +59,10 @@ export const LabInfo: GlobalConfig = {
               name: 'about',
               label: 'About page',
               type: 'richText',
-              admin: { description: 'What the lab does, how it works, and its history.' },
+              admin: {
+                description:
+                  'What the lab does, how it works, and its history. Each Heading 2 starts a new section of the page.',
+              },
             },
             {
               name: 'collaborators',

@@ -122,7 +122,7 @@ const Awards: CollectionConfig = {
         },
         {
           name: 'organizationLabel',
-          label: 'Given by, as printed',
+          label: 'Given by (name)',
           type: 'text',
           admin: {
             description: 'Filled in from the organization, or type it yourself.',
