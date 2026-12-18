@@ -1,4 +1,5 @@
 import { sqliteAdapter } from '@payloadcms/db-sqlite'
+import { and, eq, lt } from '@payloadcms/db-sqlite/drizzle'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
@@ -20,7 +21,7 @@ export const labkitDb = ({
     throw new Error('Production requires TURSO_DATABASE_URL=libsql://... and TURSO_AUTH_TOKEN')
   }
 
-  return sqliteAdapter({
+  const sqlite = sqliteAdapter({
     client: { url, authToken },
     idType: 'uuid',
     allowIDOnCreate: true,
@@ -31,4 +32,40 @@ export const labkitDb = ({
     busyTimeout: url.startsWith('file:') ? 10_000 : 0,
     wal: url.startsWith('file:'),
   })
+  return {
+    ...sqlite,
+    init: (args: Parameters<typeof sqlite.init>[0]) => addSessionsOneByOne(sqlite.init(args)),
+  }
+}
+
+type Adapter = ReturnType<ReturnType<typeof sqliteAdapter>['init']>
+interface Session {
+  id: string
+  createdAt: Date | string
+}
+
+/**
+ * Payload signs someone in by reading all their sessions, adding one, and writing the whole
+ * list back. Two sign-ins at once each wrote a list without the other's, so one person was
+ * signed out again, and a sign-out during a sign-in was undone. This adds the one new row.
+ *
+ * A session just made still has a Date; one read from the database has a string. If a Payload
+ * bump changes that, sign-in falls back to Payload's own write.
+ */
+function addSessionsOneByOne(db: Adapter): Adapter {
+  const updateOne = db.updateOne
+  db.updateOne = async function (args) {
+    const { collection, data, id } = args
+    const sessions: Session[] =
+      collection === 'users' && id && Array.isArray(data.sessions) ? data.sessions : []
+    const added = sessions.filter(({ createdAt }) => createdAt instanceof Date)
+    if (!added.length) return updateOne.call(db, args)
+
+    const rows = db.tables.users_sessions as any
+    await db.drizzle
+      .delete(rows)
+      .where(and(eq(rows._parentID, id), lt(rows.expiresAt, new Date().toISOString())))
+    return updateOne.call(db, { ...args, data: { sessions: { $push: added }, updatedAt: null } })
+  }
+  return db
 }
