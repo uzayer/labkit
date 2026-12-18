@@ -197,6 +197,30 @@
     small {
       color: var(--color-text-tertiary);
     }
+
+    // The DOI goes below the title.
+    @media (max-width: 768px) {
+      thead {
+        display: none;
+      }
+
+      tr {
+        display: grid;
+        grid-template-columns: auto auto minmax(0, 1fr);
+        border-bottom: 1px solid var(--color-border);
+      }
+
+      td {
+        border: 0;
+        overflow-wrap: anywhere;
+      }
+
+      td:last-child {
+        grid-column: 3;
+        padding-top: 0;
+        color: var(--color-text-secondary);
+      }
+    }
   }
 
   &__progress progress {

@@ -6,7 +6,7 @@ import React from 'react'
 import { readFeatures } from '../globals/Features/features'
 import { checkRole } from '../utilities/checkRole'
 import { OnboardingWizard, type WizardInitialState } from './OnboardingWizard'
-import { findOnboardingRun, getOnboardingStatus, runSummary } from './status'
+import { findRun, getOnboardingStatus, ONBOARDING_RUN_VIA, runSummary } from './status'
 
 /**
  * The first-run wizard at `/admin/onboarding`. A custom root view gets no
@@ -36,7 +36,7 @@ export async function OnboardingView({
     const [labInfo, features, run, pis] = await Promise.all([
       payload.findGlobal({ slug: 'lab-info', depth: 1, overrideAccess: true }),
       readFeatures(payload, req),
-      findOnboardingRun(payload),
+      findRun(payload, ONBOARDING_RUN_VIA),
       // The PI is the Director the wizard last created or linked; it carries their
       // ORCID. Newest first, so changing the PI in step 1 picks the new one.
       payload.find({

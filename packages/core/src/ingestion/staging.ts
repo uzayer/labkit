@@ -11,6 +11,8 @@ export interface StagedCandidate {
   doi?: string
   note?: string
   selected: boolean
+  /** The Lab already has this paper. Set for the admin's import pages only. */
+  here?: boolean
   status: 'pending'
   raw?: Record<string, unknown>
 }

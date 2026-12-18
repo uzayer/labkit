@@ -3,8 +3,13 @@ import type { Payload } from 'payload'
 import type { ImportRun } from '../types'
 import type { StagedCandidate } from '../ingestion/staging'
 
-/** `params.via` on an Import Run the wizard started. */
+/**
+ * `params.via` on an Import Run: which page started it. Only the wizard's own marks a Lab as
+ * mid-setup (getOnboardingStatus).
+ */
 export const ONBOARDING_RUN_VIA = 'onboarding'
+export const IMPORT_PAGE_RUN_VIA = 'import-page'
+export type RunVia = typeof ONBOARDING_RUN_VIA | typeof IMPORT_PAGE_RUN_VIA
 
 /** The admin path of the wizard view, relative to the admin route. */
 export const ONBOARDING_PATH = '/onboarding'
@@ -24,11 +29,25 @@ export async function readLabInfo(payload: Payload): Promise<LabInfoState> {
   })) as LabInfoState
 }
 
-/** The newest Import Run the wizard created, if any. */
-export async function findOnboardingRun(payload: Payload): Promise<ImportRun | null> {
+/**
+ * The newest Import Run that page started, if any. With `staged`, the newest still waiting
+ * for someone to choose among that person's works.
+ */
+export async function findRun(
+  payload: Payload,
+  via: RunVia,
+  staged?: { orcid: string },
+): Promise<ImportRun | null> {
   const { docs } = await payload.find({
     collection: 'import-runs',
-    where: { 'params.via': { equals: ONBOARDING_RUN_VIA } },
+    where: {
+      and: [
+        { 'params.via': { equals: via } },
+        ...(staged
+          ? [{ 'params.orcidId': { equals: staged.orcid } }, { status: { equals: 'staged' } }]
+          : []),
+      ],
+    },
     sort: '-createdAt',
     limit: 1,
     depth: 0,
@@ -61,7 +80,7 @@ export async function getOnboardingStatus(payload: Payload): Promise<OnboardingS
 
   const [publications, run] = await Promise.all([
     count(payload, 'publications'),
-    findOnboardingRun(payload),
+    findRun(payload, ONBOARDING_RUN_VIA),
   ])
   const hasName = Boolean(labInfo.name?.trim())
   const setUpElsewhere = hasName && publications > 0 && !run

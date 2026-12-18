@@ -19,7 +19,7 @@ import React, {
   useSyncExternalStore,
 } from 'react'
 
-import { CONNECT_PATH, TO_DO_PATH } from '../dashboard/paths'
+import { CONNECT_PATH, IMPORT_PATH, TO_DO_PATH } from '../dashboard/paths'
 import type { FoundRecord } from '../search'
 import { useApi } from './QuickStart'
 import './index.scss'
@@ -103,16 +103,28 @@ function useActions(): Group[] {
   return [
     {
       label: 'Add',
-      options: collections
-        // Anyone may create a form submission, but only the website's forms should.
-        .filter(
-          ({ slug }) => permissions?.collections?.[slug]?.create && slug !== 'form-submissions',
-        )
-        .map(({ slug, labels }) => ({
-          href: `${admin}/collections/${slug}/create`,
-          id: `add-${slug}`,
-          label: `Add ${getTranslation(labels.singular, i18n)}`,
-        })),
+      options: [
+        ...collections
+          // Anyone may create a form submission, but only the website's forms should.
+          .filter(
+            ({ slug }) => permissions?.collections?.[slug]?.create && slug !== 'form-submissions',
+          )
+          .map(({ slug, labels }) => ({
+            href: `${admin}/collections/${slug}/create`,
+            id: `add-${slug}`,
+            label: `Add ${getTranslation(labels.singular, i18n)}`,
+          })),
+        // Only admins may import, as only they may open an Import Run.
+        ...(permissions?.collections?.['import-runs']?.read
+          ? [
+              {
+                href: `${admin}${IMPORT_PATH}`,
+                id: 'add-orcid-papers',
+                label: 'Import publications from ORCID',
+              },
+            ]
+          : []),
+      ],
     },
     {
       label: 'Go to',

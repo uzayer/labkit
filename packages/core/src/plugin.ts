@@ -17,7 +17,7 @@ import Team from './collections/Team'
 import Users from './collections/Users'
 import Venues from './collections/Venues'
 import { labkitDashboard } from './dashboard/config'
-import { CONNECT_PATH, TO_DO_PATH } from './dashboard/paths'
+import { CONNECT_PATH, IMPORT_PATH, TO_DO_PATH } from './dashboard/paths'
 import { Features } from './globals/Features/config'
 import { type FeatureName, hiddenUnlessFeature } from './globals/Features/features'
 import { LabInfo } from './globals/LabInfo/config'
@@ -146,6 +146,12 @@ export const labkitPlugin =
               path: CONNECT_PATH,
               exact: true,
               meta: { title: 'Connect your agent' },
+            },
+            labkitImport: {
+              Component: '@labkit/core/rsc#ImportView',
+              path: IMPORT_PATH,
+              exact: true,
+              meta: { title: 'Import from ORCID' },
             },
           },
         },

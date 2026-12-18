@@ -4,10 +4,18 @@ import { addDataAndFileToRequest } from 'payload'
 import type { ImportRun } from '../types'
 import { MAX_BATCH_SIZE, queueImportRun } from '../ingestion/jobs/import-hydrate'
 import { OrcidUnavailableError } from '../ingestion/orcid'
-import { stageOrcidCandidates } from '../ingestion/staging'
+import { normalizeDoi } from '../ingestion/normalize'
+import { type StagedCandidate, stageOrcidCandidates } from '../ingestion/staging'
 import { checkRole } from '../utilities/checkRole'
 import { fetchOrcidProfile, parseOrcidId } from './orcidProfile'
-import { ONBOARDING_RUN_VIA, findOnboardingRun, getOnboardingStatus, runSummary } from './status'
+import {
+  findRun,
+  getOnboardingStatus,
+  IMPORT_PAGE_RUN_VIA,
+  ONBOARDING_RUN_VIA,
+  runSummary,
+  type RunVia,
+} from './status'
 
 const json = (body: unknown, status = 200) => Response.json(body, { status })
 
@@ -24,7 +32,7 @@ const adminOnly =
     return handler(req)
   }
 
-/** Import steps refuse once the Lab is set up, so the wizard can't re-run on a live Lab. */
+/** The wizard's import refuses once the Lab is set up; after that there is the Import page. */
 const notSetUp = async (req: PayloadRequest): Promise<Response | null> =>
   (await getOnboardingStatus(req.payload)).needed
     ? null
@@ -35,13 +43,37 @@ async function body(req: PayloadRequest): Promise<Record<string, unknown>> {
   return (req.data ?? {}) as Record<string, unknown>
 }
 
-async function loadRun(req: PayloadRequest, id: unknown): Promise<ImportRun | null> {
+async function loadRun(req: PayloadRequest, id: unknown, via: RunVia): Promise<ImportRun | null> {
   if (typeof id !== 'string' || !id) return null
   const run = await req.payload
     .findByID({ collection: 'import-runs', id, depth: 0, overrideAccess: true })
     .catch(() => null)
-  const via = (run?.params as Record<string, unknown> | null)?.via
-  return run && via === ONBOARDING_RUN_VIA ? run : null
+  return run && (run.params as Record<string, unknown> | null)?.via === via ? run : null
+}
+
+const plainTitle = (title: string) => title.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+
+/** Marks the works the Lab already has: by DOI, or by title for one that has no DOI to import by. */
+async function markHere(
+  req: PayloadRequest,
+  candidates: StagedCandidate[],
+): Promise<StagedCandidate[]> {
+  const { docs } = await req.payload.find({
+    collection: 'publications',
+    depth: 0,
+    overrideAccess: true,
+    pagination: false,
+    select: { doi: true, title: true },
+  })
+  const dois = new Set(docs.flatMap(({ doi }) => (doi ? [normalizeDoi(doi)] : [])))
+  const titles = new Set(docs.map(({ title }) => plainTitle(title)))
+  return candidates.map((candidate) => {
+    const others = (candidate.raw?.otherDois ?? []) as string[]
+    const here = candidate.doi
+      ? [candidate.doi, ...others].some((doi) => dois.has(normalizeDoi(doi)))
+      : titles.has(plainTitle(candidate.title))
+    return { ...candidate, here }
+  })
 }
 
 /** Step 1: validate the PI's ORCID iD and read their public record. */
@@ -77,28 +109,33 @@ const orcidProfile: Endpoint = {
   }),
 }
 
+interface ImportFrom {
+  /** Where the three endpoints live. */
+  path: string
+  via: RunVia
+  /** Says on the Import Run which page it came from. */
+  from: string
+  refuse?: (req: PayloadRequest) => Promise<Response | null>
+}
+
 /**
- * Step 4a: Staging. Fetches the ORCID works and stores them as a `staged` Import
+ * Staging. Fetches the ORCID works and stores them as a `staged` Import
  * Run, with no Candidate selected: an ORCID record covers the PI's whole career,
  * not the Lab's output, so the editor opts each work in. Storing the run is what
  * lets the selection survive a page reload.
  */
-const stage: Endpoint = {
-  path: '/labkit/onboarding/import/stage',
+const stage = ({ from, path, refuse, via }: ImportFrom): Endpoint => ({
+  path: `${path}/stage`,
   method: 'post',
   handler: adminOnly(async (req) => {
-    const refused = await notSetUp(req)
+    const refused = await refuse?.(req)
     if (refused) return refused
     const orcid = parseOrcidId(String((await body(req)).orcid ?? ''))
-    if (!orcid) return json({ error: 'Invalid ORCID iD.' }, 400)
+    if (!orcid) return json({ error: 'That isn’t an ORCID iD. Check the digits.' }, 400)
 
-    const current = await findOnboardingRun(req.payload)
-    // One wizard import at a time: a running one is resumed, not duplicated.
+    const current = await findRun(req.payload, via)
+    // One import at a time: a running one is resumed, not duplicated.
     if (current?.status === 'running') return json(runSummary(current))
-    if (current?.status === 'staged') {
-      const params = (current.params ?? {}) as Record<string, unknown>
-      if (params.orcidId === orcid) return json(runSummary(current))
-    }
 
     let staged: Awaited<ReturnType<typeof stageOrcidCandidates>>
     try {
@@ -110,7 +147,7 @@ const stage: Endpoint = {
       req.payload.logger.error({ err: error, msg: 'ORCID works fetch failed' })
       return json({ error: 'ORCID could not be reached. Try again in a minute.' }, 502)
     }
-    const candidates = staged.map((candidate) => ({
+    const candidates = (await markHere(req, staged)).map((candidate) => ({
       ...candidate,
       selected: false,
     }))
@@ -118,13 +155,24 @@ const stage: Endpoint = {
       return json({ error: 'ORCID returned no works for this iD.' }, 404)
     }
 
+    // Looked at before and never imported: the same run, with ORCID's list as it is now.
+    const waiting = await findRun(req.payload, via, { orcid })
+    if (waiting) {
+      const updated = await req.payload.db.updateOne({
+        collection: 'import-runs',
+        where: { and: [{ id: { equals: waiting.id } }, { status: { equals: 'staged' } }] },
+        data: { candidates },
+      })
+      return json(runSummary(updated ?? (await loadRun(req, waiting.id, via))!))
+    }
+
     const run = await req.payload.create({
       collection: 'import-runs',
       data: {
-        label: `ORCID import (setup wizard): ${orcid}`,
+        label: `ORCID import (${from}): ${orcid}`,
         source: 'orcid',
         status: 'staged',
-        params: { orcidId: orcid, via: ONBOARDING_RUN_VIA },
+        params: { orcidId: orcid, via },
         candidates,
       },
       overrideAccess: true,
@@ -132,22 +180,22 @@ const stage: Endpoint = {
     })
     return json(runSummary(run))
   }),
-}
+})
 
 /**
- * Step 4b: hand the selected Candidates to Hydration. Like the ORCID CLI, the
+ * Hands the selected Candidates to Hydration. Like the ORCID CLI, the
  * run keeps only the works the editor chose: the unselected rest of a career
  * would otherwise each become a Review Item. Only DOI Candidates can be
  * hydrated from ORCID, so only those are accepted.
  */
-const start: Endpoint = {
-  path: '/labkit/onboarding/import/start',
+const start = ({ path, refuse, via }: ImportFrom): Endpoint => ({
+  path: `${path}/start`,
   method: 'post',
   handler: adminOnly(async (req) => {
-    const refused = await notSetUp(req)
+    const refused = await refuse?.(req)
     if (refused) return refused
     const data = await body(req)
-    const run = await loadRun(req, data.runId)
+    const run = await loadRun(req, data.runId, via)
     if (!run) return json({ error: 'Import Run not found.' }, 404)
     if (run.status !== 'staged') return json(runSummary(run))
 
@@ -197,7 +245,7 @@ const start: Endpoint = {
         },
       },
     })
-    if (!claimed) return json(runSummary((await loadRun(req, run.id))!))
+    if (!claimed) return json(runSummary((await loadRun(req, run.id, via))!))
 
     try {
       await queueImportRun(req.payload, run.id, { batchSize: batchSize as number | undefined })
@@ -210,14 +258,14 @@ const start: Endpoint = {
       })
       throw error
     }
-    const queued = await loadRun(req, run.id)
+    const queued = await loadRun(req, run.id, via)
     return json(runSummary(queued!))
   }),
-}
+})
 
 /**
- * Step 4c: run this Import Run's next queued job, then report progress. The
- * wizard calls this in a loop while the run is `running`.
+ * Runs this Import Run's next queued job, then reports progress. The page calls
+ * this in a loop while the run is `running`.
  *
  * Why the browser drives the queue: on Vercel there is no jobs cron, so
  * `jobs.autoRun` never fires, and a function lives about 300s. Each job
@@ -226,14 +274,14 @@ const start: Endpoint = {
  * A call that dies mid-batch loses at most a Candidate: Payload's processing
  * lease and the job's own watchdog job (due five minutes later) pick the run up
  * again on a later call. Closing the tab just pauses the run; reopening the
- * wizard resumes it.
+ * page resumes it.
  */
-const tick: Endpoint = {
-  path: '/labkit/onboarding/import/tick',
+const tick = ({ path, via }: ImportFrom): Endpoint => ({
+  path: `${path}/tick`,
   method: 'post',
   handler: adminOnly(async (req) => {
     const data = await body(req)
-    const run = await loadRun(req, data.runId)
+    const run = await loadRun(req, data.runId, via)
     if (!run) return json({ error: 'Import Run not found.' }, 404)
 
     if (run.status === 'running') {
@@ -247,11 +295,11 @@ const tick: Endpoint = {
         })
       } catch (error) {
         // The job records a failure on the run itself (finalizeRun 'failed').
-        req.payload.logger.error({ err: error, msg: 'Onboarding import batch failed' })
+        req.payload.logger.error({ err: error, msg: 'Import batch failed' })
       }
     }
 
-    const fresh = (await loadRun(req, run.id))!
+    const fresh = (await loadRun(req, run.id, via))!
     const openReviewItems = (
       await req.payload.count({
         collection: 'review-items',
@@ -261,6 +309,18 @@ const tick: Endpoint = {
     ).totalDocs
     return json({ ...runSummary(fresh), openReviewItems })
   }),
-}
+})
 
-export const onboardingEndpoints: Endpoint[] = [orcidProfile, stage, start, tick]
+const importEndpoints = (from: ImportFrom) => [stage(from), start(from), tick(from)]
+
+export const onboardingEndpoints: Endpoint[] = [
+  orcidProfile,
+  ...importEndpoints({
+    path: '/labkit/onboarding/import',
+    via: ONBOARDING_RUN_VIA,
+    from: 'setup wizard',
+    refuse: notSetUp,
+  }),
+  // The same import for a Lab that is set up (dashboard/ImportView.tsx).
+  ...importEndpoints({ path: '/labkit/import', via: IMPORT_PAGE_RUN_VIA, from: 'import page' }),
+]
