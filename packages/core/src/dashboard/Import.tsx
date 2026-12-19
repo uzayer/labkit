@@ -117,7 +117,7 @@ export function Import({ people, running }: { people: Person[]; running: RunStat
             {error}
           </small>
           <Actions>
-            <Button disabled={busy || !typed.trim()} margin={false} type="submit">
+            <Button disabled={busy || !typed.trim()} margin={false} size="large" type="submit">
               {busy ? 'Asking ORCID…' : 'Find papers'}
             </Button>
           </Actions>

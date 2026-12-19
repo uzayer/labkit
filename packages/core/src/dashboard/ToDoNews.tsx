@@ -33,6 +33,8 @@ export function ToDoNews({ news }: { news: NonNullable<ToDoData['news']> }) {
   const { last, papers } = news
   const [all, setAll] = useState(papers.length <= SHOWN)
   const [open, setOpen] = useState<string | null>(null)
+  /** The form just closed, whose paper's button takes the focus back. */
+  const [closed, setClosed] = useState<string | null>(null)
   /** The News Item made for each paper, by the paper's ID. */
   const [added, setAdded] = useState<Record<string, string>>({})
   const [undoing, setUndoing] = useState<string | null>(null)
@@ -43,6 +45,11 @@ export function ToDoNews({ news }: { news: NonNullable<ToDoData['news']> }) {
     ago,
     papers: shown.filter((paper) => paper.months === ago),
   })).filter((month) => month.papers.length || month.ago < MAX_EMPTY_MONTHS)
+
+  const close = (paper: Announceable) => {
+    setOpen(null)
+    setClosed(paper.id)
+  }
 
   const undo = async (paper: Announceable) => {
     setUndoing(paper.id)
@@ -58,7 +65,7 @@ export function ToDoNews({ news }: { news: NonNullable<ToDoData['news']> }) {
   return (
     <section className="card labkit-widget" id="news">
       <header>
-        <h2>This is the gap visitors see</h2>
+        <h2>Papers you haven’t announced</h2>
         <Button buttonStyle="secondary" el="link" margin={false} to={news.createHref}>
           Write news
         </Button>
@@ -74,13 +81,15 @@ export function ToDoNews({ news }: { news: NonNullable<ToDoData['news']> }) {
                     <Announce
                       onAdded={(id) => {
                         setAdded((ids) => ({ ...ids, [paper.id]: id }))
-                        setOpen(null)
+                        close(paper)
                       }}
-                      onCancel={() => setOpen(null)}
+                      onCancel={() => close(paper)}
                       paper={paper}
                     />
                   ) : (
                     <button
+                      // oxlint-disable-next-line jsx-a11y/no-autofocus
+                      autoFocus={closed === paper.id}
                       aria-label={`${paper.id in added ? 'Undo' : 'Announce'}: ${paper.title}`}
                       disabled={undoing === paper.id}
                       onClick={() => (paper.id in added ? void undo(paper) : setOpen(paper.id))}
@@ -188,10 +197,16 @@ function Announce(props: {
         </select>
       </label>
       <div className="labkit-todo__buttons">
-        <Button disabled={!ready || busy} margin={false} type="submit">
+        <Button disabled={!ready || busy} margin={false} size="large" type="submit">
           {busy ? 'Adding' : 'Add to the site'}
         </Button>
-        <Button buttonStyle="ghost" disabled={busy} margin={false} onClick={props.onCancel}>
+        <Button
+          buttonStyle="ghost"
+          disabled={busy}
+          margin={false}
+          onClick={props.onCancel}
+          size="large"
+        >
           Cancel
         </Button>
         <small>Dated {longMonth(paper.date)}, when the paper came out.</small>

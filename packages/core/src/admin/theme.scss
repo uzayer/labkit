@@ -1,0 +1,38 @@
+// What LabKit changes in Payload's own admin, on every page. Payload 4 tokens only.
+@use './mixins' as *;
+
+// Payload's white on blue-500 is 3:1 and its light secondary text 4:1, where WCAG asks for
+// 4.5:1. The blues are the ones its enhanced contrast mode uses, which keeps its own colors.
+html:not([data-enhanced-contrast]) {
+  &[data-theme],
+  [data-theme] {
+    --color-bg-brand: var(--ramp-blue-700);
+    --color-bg-brand-hover: var(--ramp-blue-800);
+    --color-bg-brand-pressed: var(--ramp-blue-900);
+    --color-bg-selected-strong: var(--ramp-blue-700);
+    --color-bg-selected-strong-hover: var(--ramp-blue-800);
+    --color-bg-selected-strong-pressed: var(--ramp-blue-900);
+  }
+
+  &[data-theme='light'],
+  [data-theme='light'] {
+    --color-text-secondary: rgb(0 0 0 / 60%);
+  }
+}
+
+.btn:not(.btn--disabled) {
+  @include press;
+}
+
+.login__form__actions .form-submit .btn {
+  height: var(--spacer-5);
+}
+
+// iOS zooms the page in on a smaller input. Important, because each input sets its own size.
+// The title's is larger already.
+@media (pointer: coarse) {
+  :is(input, select, textarea):not(.labkit-title-input *),
+  .rs__input-container::after {
+    font-size: 16px !important;
+  }
+}

@@ -1,4 +1,5 @@
 // Payload 4 admin tokens only (`--color-*`, `--radius-*`, `--spacer-*`); there is no `--theme-*`.
+@use './mixins' as *;
 
 .labkit-list-tabs {
   display: flex;
@@ -110,8 +111,9 @@
   background: transparent;
   color: var(--color-text-secondary);
   cursor: pointer;
+  @include press;
 
-  &:hover {
+  @include hover {
     background: var(--color-bg-transparent-hover);
     color: var(--color-text);
   }

@@ -3,8 +3,8 @@ import type { DashboardConfig } from 'payload'
 import { getOnboardingStatus } from '../onboarding/status'
 
 /**
- * The dashboard answers "is our site in good shape, and what should I do about it?": what
- * visitors see, what to fix, what changed, and how to edit it from an AI agent (see mcp.ts).
+ * The dashboard answers "what should I do, and is our site in good shape?": what to fix, what
+ * changed, what visitors see, and how to edit it from an AI agent (see mcp.ts).
  * Anyone can rearrange their own copy, which Payload saves in their preferences.
  */
 export const labkitDashboard = (dashboard?: DashboardConfig): DashboardConfig => ({
@@ -40,10 +40,10 @@ export const labkitDashboard = (dashboard?: DashboardConfig): DashboardConfig =>
     (async ({ req }) => {
       const { needed } = await getOnboardingStatus(req.payload)
       return [
-        { widgetSlug: 'labkit-site', width: 'full' },
         // Mid-wizard, the setup card above the dashboard already says what's next.
         ...(needed ? [] : [{ widgetSlug: 'labkit-attention' as const, width: 'medium' as const }]),
-        { widgetSlug: 'labkit-changes', width: 'medium' },
+        { widgetSlug: 'labkit-changes', width: needed ? 'full' : 'medium' },
+        { widgetSlug: 'labkit-site', width: 'full' },
         { widgetSlug: 'labkit-claude', width: 'full' },
       ]
     }),

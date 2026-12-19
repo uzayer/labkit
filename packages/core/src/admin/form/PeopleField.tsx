@@ -11,6 +11,7 @@ import {
   useField,
   useForm,
 } from '@payloadcms/ui'
+import { X } from 'lucide-react'
 import type { ArrayFieldClientProps, FormState } from 'payload'
 import React, { useRef, useState } from 'react'
 
@@ -289,7 +290,7 @@ export function PeopleField(props: Props) {
                             onClick={() => remove(i)}
                             type="button"
                           >
-                            ×
+                            <X aria-hidden size={14} />
                           </button>
                         </div>
                       )}

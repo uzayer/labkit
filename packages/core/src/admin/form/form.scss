@@ -1,5 +1,5 @@
 // The forms' own fields. Payload 4 tokens only (`--color-*`, `--radius-*`, `--spacer-*`).
-$ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+@use '../mixins' as *;
 
 .labkit-visually-hidden {
   position: absolute;
@@ -22,7 +22,7 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   text-underline-offset: 3px;
   cursor: pointer;
 
-  &:hover {
+  @include hover {
     color: var(--color-text);
   }
 }
@@ -267,8 +267,9 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     color: var(--color-text-secondary);
     font: inherit;
     cursor: pointer;
+    @include press;
 
-    &:hover {
+    @include hover {
       background: var(--color-bg-transparent-hover);
       color: var(--color-text);
     }
@@ -278,10 +279,6 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     font-variant-numeric: tabular-nums;
     cursor: grab;
     touch-action: none;
-  }
-
-  &__remove {
-    font-size: 1rem;
   }
 
   @media (pointer: coarse) {
@@ -362,7 +359,7 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     background: var(--color-bg-secondary);
     color: var(--color-text);
 
-    &:hover {
+    @include hover {
       background: var(--color-bg-hover);
     }
 
@@ -442,10 +439,8 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
       opacity: 0.5;
     }
 
-    @media (hover: hover) and (pointer: fine) {
-      &:hover {
-        border-color: var(--color-border-selected);
-      }
+    @include hover {
+      border-color: var(--color-border-selected);
     }
 
     &[data-over] {
@@ -580,12 +575,13 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     width: 28px;
     height: 28px;
     cursor: pointer;
+    @include press;
 
     .labkit-picked__one & {
       color: var(--color-text-secondary);
     }
 
-    &:hover {
+    @include hover {
       background: var(--color-bg-transparent-hover);
     }
 
@@ -628,8 +624,9 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
       color: var(--color-text-secondary);
       translate: 0 -50%;
       cursor: pointer;
+      @include press;
 
-      &:hover {
+      @include hover {
         background: var(--color-bg-transparent-hover);
         color: var(--color-text);
       }

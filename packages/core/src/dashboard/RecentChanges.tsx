@@ -1,5 +1,5 @@
 import { getTranslation } from '@payloadcms/translations'
-import type { CollectionSlug, WidgetServerProps } from 'payload'
+import type { CollectionSlug, Where, WidgetServerProps } from 'payload'
 import React from 'react'
 
 import {
@@ -7,9 +7,15 @@ import {
   type FeatureName,
   readFeaturesForRequest,
 } from '../globals/Features/features'
+import { listHref } from './attention'
 import './index.scss'
 
 const SHOWN = 5
+/** Read from each collection, so a run of edits can be counted. */
+const READ = 25
+/** This many of one kind in a row, each within an hour of the last, were one piece of work. */
+const RUN = 3
+const HOUR = 3_600_000
 
 const UNITS = [
   ['year', 31_536_000],
@@ -46,17 +52,19 @@ export async function RecentChanges({ req }: WidgetServerProps) {
   const changes = (
     await Promise.all(
       slugs.map(async (slug) => {
-        const { docs } = await payload.find({
+        // Imported co-authors aren't on the site.
+        const conditions: Where[] = slug === 'team' ? [{ displayInWebsite: { equals: true } }] : []
+        const { docs, hasNextPage } = await payload.find({
           collection: slug,
           depth: 0,
-          limit: SHOWN,
+          limit: READ,
           overrideAccess: false,
           req,
           sort: '-updatedAt',
-          // Imported co-authors aren't on the site.
-          where: slug === 'team' ? { displayInWebsite: { equals: true } } : undefined,
+          where: { and: conditions },
         })
         const { labels } = payload.collections[slug].config
+        const all = listHref(payload.config.routes.admin, slug, conditions)
         return docs.map((doc) => {
           const { id, createdAt, name, title, updatedAt } = doc as {
             id: string
@@ -70,6 +78,10 @@ export async function RecentChanges({ req }: WidgetServerProps) {
             added: Math.abs(Date.parse(updatedAt) - Date.parse(createdAt)) < 2000,
             href: `${payload.config.routes.admin}/collections/${slug}/${id}`,
             kind: getTranslation(labels.singular, i18n),
+            kinds: getTranslation(labels.plural, i18n),
+            listHref: `${all}${all.includes('?') ? '&' : '?'}sort=-updatedAt`,
+            more: hasNextPage,
+            slug,
             title: (slug === 'team' ? name : title) || 'Untitled',
             updatedAt,
           }
@@ -79,25 +91,53 @@ export async function RecentChanges({ req }: WidgetServerProps) {
   )
     .flat()
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+
+  type Change = (typeof changes)[number]
+  const runs: Change[][] = []
+  for (const change of changes) {
+    const run = runs.at(-1)
+    const last = run?.at(-1)
+    if (
+      last?.slug === change.slug &&
+      last.added === change.added &&
+      Date.parse(last.updatedAt) - Date.parse(change.updatedAt) < HOUR
+    ) {
+      run!.push(change)
+    } else runs.push([change])
+  }
+  const rows = runs
+    .flatMap((run) => (run.length < RUN ? run.map((change) => [change]) : [run]))
     .slice(0, SHOWN)
 
   return (
     <section className="card labkit-widget">
       <h2>Recent changes</h2>
-      {changes.length === 0 ? (
+      {rows.length === 0 ? (
         <p>Nothing yet.</p>
       ) : (
         <ul className="labkit-widget__rows">
-          {changes.map(({ id, added, href, kind, title, updatedAt }) => (
-            <li key={id}>
-              <a href={href}>
-                <span>{title}</span>
-                <small>
-                  {kind} {added ? 'added' : 'edited'} {ago(updatedAt)}
-                </small>
-              </a>
-            </li>
-          ))}
+          {rows.map((row) => {
+            const [{ id, added, href, kind, kinds, listHref: all, more, title, updatedAt }] =
+              row as [Change]
+            const did = added ? 'added' : 'edited'
+            const one = row.length === 1
+            return (
+              <li key={id}>
+                <a href={one ? href : all}>
+                  <span>
+                    {one
+                      ? title
+                      : // Where the last one read is in it, there may be more.
+                        `${row.length}${more && row.length === READ ? '+' : ''} ${kinds} ${did}`}
+                  </span>
+                  <small>
+                    {one && `${kind} ${did} `}
+                    {ago(updatedAt)}
+                  </small>
+                </a>
+              </li>
+            )
+          })}
         </ul>
       )}
     </section>

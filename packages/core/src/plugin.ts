@@ -116,14 +116,14 @@ export const labkitPlugin =
             ...(googleLoginActive ? ['@labkit/core/client#GoogleLoginButton'] : []),
           ],
           beforeNavLinks: [
-            '@labkit/core/client#NavHome',
+            '@labkit/core/rsc#NavLinks',
             ...(config.admin?.components?.beforeNavLinks ?? []),
           ],
           providers: [
             ...(config.admin?.components?.providers ?? []),
             '@labkit/core/client#ShrinkLargePhotos',
           ],
-          // The setup link, until the wizard is done.
+          // The page's heading, and the setup link until the wizard is done.
           beforeDashboard: [
             '@labkit/core/rsc#DashboardSetup',
             ...(config.admin?.components?.beforeDashboard ?? []),

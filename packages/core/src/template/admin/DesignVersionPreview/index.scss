@@ -1,3 +1,4 @@
+@use '../../../admin/mixins' as *;
 .design-version-preview {
   margin-bottom: 20px;
 
@@ -145,7 +146,7 @@
     position: relative;
     min-height: 200px; // Set minimum height for each item
 
-    &:hover {
+    @include hover {
       transform: translateY(-2px);
       box-shadow: 0 2px 8px var(--color-border);
     }
@@ -285,7 +286,7 @@
       border: none;
       cursor: pointer;
 
-      &:hover {
+      @include hover {
         background-color: var(--color-bg-hover);
         border-radius: 50%;
       }

@@ -9,6 +9,7 @@ import {
   useDocumentDrawer,
   useField,
 } from '@payloadcms/ui'
+import { X } from 'lucide-react'
 import type { RelationshipFieldClientProps } from 'payload'
 import React, { useMemo, useRef, useState } from 'react'
 
@@ -139,7 +140,7 @@ export function PickPeopleField({
                         onClick={() => remove(id, name)}
                         type="button"
                       >
-                        ×
+                        <X aria-hidden size={14} />
                       </button>
                     )}
                   </span>

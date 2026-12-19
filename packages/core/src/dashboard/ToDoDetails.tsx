@@ -1,7 +1,7 @@
 'use client'
 import { Button, toast } from '@payloadcms/ui'
 import { Check } from 'lucide-react'
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useId, useRef, useState } from 'react'
 
 import type { Detail } from './todoData'
 import { messageOf, useSave } from './useSave'
@@ -62,29 +62,8 @@ export function ToDoDetails({ papers, people }: { papers: Detail[]; people: Deta
     })
   }
 
-  const cell = (detail: Detail, children?: React.ReactNode) =>
-    isGap(detail) ? (
-      <button
-        aria-label={`Fix ${detail.label}`}
-        aria-pressed={detail === current}
-        key={detail.id}
-        onClick={() => setSelected(detail.id)}
-        tabIndex={detail === (current ?? gaps[0]) ? 0 : -1}
-        title={detail.label}
-        type="button"
-      >
-        {children}
-      </button>
-    ) : (
-      <span
-        data-excused={isExcused(detail) || undefined}
-        data-new={fixed.includes(detail.id) || undefined}
-        key={detail.id}
-        title={isExcused(detail) ? `${detail.label} (${TABS[tab].excuse})` : detail.label}
-      >
-        {children}
-      </span>
-    )
+  const titleOf = (detail: Detail) =>
+    isExcused(detail) ? `${detail.label} (${TABS[tab].excuse})` : detail.label
 
   return (
     <section className="card labkit-widget" id="details">
@@ -131,6 +110,80 @@ export function ToDoDetails({ papers, people }: { papers: Detail[]; people: Deta
         })}
       </div>
 
+      {gaps.length === 0 && (
+        <p className="labkit-todo__done" role="status">
+          <Check aria-hidden size={16} />
+          All done
+        </p>
+      )}
+      {tab === 'papers' ? (
+        <div
+          aria-label={`Papers by year. ${gaps.length} ${TABS.papers.missing}.`}
+          className="labkit-skyline"
+          role="img"
+        >
+          {[...new Set(papers.map((paper) => paper.year))].map((year) => {
+            const inYear = papers.filter((paper) => paper.year === year)
+            // What was missing stays on top, so a fix doesn't shuffle the tower.
+            const tower = [...inYear.filter((p) => !p.ok), ...inYear.filter((p) => p.ok)]
+            return (
+              <div key={year}>
+                {tower.map((paper) => (
+                  <span
+                    data-current={paper === current || undefined}
+                    data-excused={isExcused(paper) || undefined}
+                    data-gap={isGap(paper) || undefined}
+                    data-new={fixed.includes(paper.id) || undefined}
+                    key={paper.id}
+                    title={titleOf(paper)}
+                  />
+                ))}
+                <small>
+                  <span>{String(year).slice(0, 2)}</span>
+                  {String(year).slice(2)}
+                </small>
+              </div>
+            )
+          })}
+        </div>
+      ) : (
+        <Faces>
+          {people.map((person) => {
+            const face = person.photo ? (
+              // oxlint-disable-next-line nextjs/no-img-element
+              <img alt="" loading="lazy" src={person.photo} />
+            ) : (
+              person.label
+                .split(/\s+/)
+                .map((word) => word[0])
+                .filter((_, i, all) => i === 0 || i === all.length - 1)
+            )
+            return isGap(person) ? (
+              <button
+                aria-label={`Fix ${person.label}`}
+                aria-pressed={person === current}
+                key={person.id}
+                onClick={() => setSelected(person.id)}
+                tabIndex={person === (current ?? gaps[0]) ? 0 : -1}
+                title={person.label}
+                type="button"
+              >
+                {face}
+              </button>
+            ) : (
+              <span
+                data-new={fixed.includes(person.id) || undefined}
+                key={person.id}
+                title={titleOf(person)}
+              >
+                {face}
+              </span>
+            )
+          })}
+        </Faces>
+      )}
+
+      {/* Below the picture, so opening it doesn't move what was just pressed. */}
       {current && (
         <div className="labkit-job">
           <div className="labkit-job__head">
@@ -158,55 +211,17 @@ export function ToDoDetails({ papers, people }: { papers: Detail[]; people: Deta
           />
         </div>
       )}
-
-      {gaps.length === 0 && (
-        <p className="labkit-todo__done" role="status">
-          <Check aria-hidden size={16} />
-          All done
-        </p>
-      )}
-      <Gaps className={tab === 'papers' ? 'labkit-skyline' : 'labkit-faces'}>
-        {tab === 'papers'
-          ? [...new Set(papers.map((paper) => paper.year))].map((year) => {
-              const inYear = papers.filter((paper) => paper.year === year)
-              // What was missing stays on top, so a fix doesn't shuffle the tower.
-              const tower = [...inYear.filter((p) => !p.ok), ...inYear.filter((p) => p.ok)]
-              return (
-                <div key={year}>
-                  {tower.map((paper) => cell(paper))}
-                  <small>
-                    <span>{String(year).slice(0, 2)}</span>
-                    {String(year).slice(2)}
-                  </small>
-                </div>
-              )
-            })
-          : people.map((person) =>
-              cell(
-                person,
-                person.photo ? (
-                  // oxlint-disable-next-line nextjs/no-img-element
-                  <img alt="" loading="lazy" src={person.photo} />
-                ) : (
-                  person.label
-                    .split(/\s+/)
-                    .map((word) => word[0])
-                    .filter((_, i, all) => i === 0 || i === all.length - 1)
-                ),
-              ),
-            )}
-      </Gaps>
     </section>
   )
 }
 
-/** One tab stop. Arrow keys move between the gaps. */
-function Gaps(props: { children: React.ReactNode; className: string }) {
+/** One tab stop. Arrow keys move between the people without a photo. */
+function Faces({ children }: { children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null)
   return (
     <div
-      aria-label="What’s missing"
-      className={props.className}
+      aria-label="People without a photo"
+      className="labkit-faces"
       onKeyDown={(event) => {
         const step = { ArrowDown: 1, ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1 }[event.key]
         if (!step) return
@@ -218,7 +233,7 @@ function Gaps(props: { children: React.ReactNode; className: string }) {
       ref={box}
       role="group"
     >
-      {props.children}
+      {children}
     </div>
   )
 }
@@ -238,8 +253,9 @@ function Fix({
   const [value, setValue] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const errorId = useId()
   const input = useRef<HTMLInputElement>(null)
-  useEffect(() => input.current?.focus({ preventScroll: true }), [])
+  useEffect(() => input.current?.focus(), [])
 
   const run = async (change: () => Promise<unknown>, done = onFixed) => {
     setBusy(true)
@@ -295,6 +311,7 @@ function Fix({
         {tab === 'papers' ? (
           <>
             <input
+              aria-describedby={error ? errorId : undefined}
               aria-invalid={Boolean(error) || undefined}
               aria-label={`DOI or link for ${detail.label}`}
               autoComplete="off"
@@ -308,7 +325,7 @@ function Fix({
               type="text"
               value={value}
             />
-            <Button disabled={busy || !value.trim()} margin={false} type="submit">
+            <Button disabled={busy || !value.trim()} margin={false} size="large" type="submit">
               {busy ? 'Saving' : 'Save'}
             </Button>
           </>
@@ -316,6 +333,7 @@ function Fix({
           <label className="labkit-job__file" data-busy={busy || undefined}>
             <input
               accept="image/*"
+              aria-describedby={error ? errorId : undefined}
               aria-label={`Choose a photo of ${detail.label}`}
               disabled={busy}
               onChange={(event) => addPhoto(event.target.files?.[0])}
@@ -330,12 +348,13 @@ function Fix({
           disabled={busy}
           margin={false}
           onClick={() => void run(onLeaveOut, () => {})}
+          size="large"
         >
           {TABS[tab].excuse}
         </Button>
       </div>
       {error && (
-        <small className="labkit-job__error" role="alert">
+        <small className="labkit-job__error" id={errorId} role="alert">
           {error}
         </small>
       )}

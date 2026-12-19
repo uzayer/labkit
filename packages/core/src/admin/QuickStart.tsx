@@ -58,7 +58,7 @@ export function QuickStart({
         }}
       >
         <div className="labkit-quick-start__control">{children}</div>
-        <Button disabled={off} margin={false} onClick={onSubmit}>
+        <Button disabled={off} margin={false} onClick={onSubmit} size="large">
           {busy ? busyAction : action}
         </Button>
       </div>

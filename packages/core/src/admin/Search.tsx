@@ -129,7 +129,7 @@ function useActions(): Group[] {
     {
       label: 'Go to',
       options: [
-        { href: admin, id: 'go-home', label: 'Home' },
+        { href: admin, id: 'go-home', label: 'Dashboard' },
         { href: `${admin}${TO_DO_PATH}`, id: 'go-to-do', label: 'To do' },
         { href: `${admin}${CONNECT_PATH}`, id: 'go-connect', label: 'Connect your agent' },
         ...collections.map(({ slug, labels }) => ({

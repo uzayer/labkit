@@ -89,6 +89,7 @@ export function AddByDoi() {
                   disabled={busy}
                   margin={false}
                   onClick={() => void add(doi)}
+                  size="large"
                 >
                   Use this
                 </Button>

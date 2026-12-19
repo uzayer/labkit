@@ -95,6 +95,7 @@ export function AddByRor() {
                   disabled={busy}
                   margin={false}
                   onClick={() => void look(ror)}
+                  size="large"
                 >
                   {here ? 'Open it' : 'Use this'}
                 </Button>
