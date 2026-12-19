@@ -19,3 +19,19 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     }
   }
 }
+
+// A panel that appears where something was pressed. It closes at once.
+@mixin open-in-place {
+  transition:
+    opacity 160ms $ease-out,
+    transform 160ms $ease-out;
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition-property: opacity;
+  }
+}

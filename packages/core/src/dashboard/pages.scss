@@ -111,6 +111,12 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
+      // The buttons stay put while the grant changes, so the new one has to show it is new.
+      transition: opacity 150ms $ease-out;
+
+      @starting-style {
+        opacity: 0;
+      }
     }
 
     a {
@@ -188,6 +194,9 @@
     height: 18px;
     border: 1.5px solid var(--color-border-control);
     border-radius: 50%;
+    transition:
+      background-color 200ms ease,
+      border-color 200ms ease;
 
     [data-answered] > & {
       border-color: transparent;
@@ -231,6 +240,9 @@
       border-radius: 50%;
       background: var(--color-bg);
       content: '';
+      transition:
+        background-color 200ms ease,
+        border-color 200ms ease;
     }
 
     > small {
@@ -347,6 +359,7 @@
   }
 
   .labkit-feed__form {
+    @include open-in-place;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -423,6 +436,7 @@
 }
 
 .labkit-job {
+  @include open-in-place;
   padding: 12px 16px 16px;
   border-radius: var(--radius-medium);
   background: var(--color-bg-warning-tertiary);
@@ -515,6 +529,7 @@
       height: 5px;
       border-radius: 1px;
       background: var(--color-text);
+      transition: background-color 200ms ease;
     }
 
     > [data-gap] {
@@ -636,9 +651,25 @@
     color: var(--color-text-secondary);
   }
 
+  > p.labkit-connect__warning {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    max-width: none;
+    padding: 10px 14px;
+    border-radius: var(--radius-medium);
+    background: var(--color-bg-warning-tertiary);
+    color: var(--color-text);
+
+    svg {
+      flex: none;
+      margin-top: 1px;
+    }
+  }
+
   &__tabs {
     display: flex;
-    overflow-x: auto;
+    flex-wrap: wrap;
     border-bottom: 1px solid var(--color-border);
 
     button {
@@ -682,6 +713,7 @@
   }
 
   &__code {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -690,27 +722,55 @@
     border-radius: var(--radius-medium);
     background: var(--color-bg-secondary);
 
+    // Wraps: cut off at the edge, half an address looks like a whole one.
     pre {
       flex: 1;
       min-width: 0;
       margin: 0;
       padding: 5px 0;
-      overflow-x: auto;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
       font-size: 0.8125rem;
       line-height: 1.5;
-    }
-
-    &[data-prose] pre {
-      font-family: inherit;
-      font-size: inherit;
-      white-space: pre-wrap;
     }
   }
 
   &__copy {
-    display: flex;
-    align-items: center;
-    gap: 6px;
+    display: grid;
+    flex: none;
+
+    > span {
+      grid-area: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition:
+        opacity 150ms $ease-out,
+        transform 150ms $ease-out;
+    }
+
+    &:not([data-copied]) > :last-child,
+    &[data-copied] > :first-child {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      > span {
+        transition-property: opacity;
+        transform: none !important;
+      }
+    }
+  }
+
+  // For screen readers only.
+  &__status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   &__asks {
@@ -718,23 +778,45 @@
     flex-direction: column;
     gap: 8px;
 
-    h3 {
+    li {
+      position: relative;
+    }
+
+    button:not(.btn) {
       display: flex;
       align-items: center;
-      gap: 8px;
-      margin: 0;
-      font-size: 0.875rem;
-      font-weight: 600;
+      gap: 12px;
+      width: 100%;
+      padding: 12px 14px;
+      border: 0;
+      border-radius: var(--radius-medium);
+      background: var(--color-bg-secondary);
+      color: var(--color-text);
+      line-height: 1.5;
+      text-align: left;
+
+      @include hover {
+        background: var(--color-bg-secondary-hover);
+      }
+
+      &:active {
+        background: var(--color-bg-secondary-pressed);
+      }
+
+      > span:nth-child(2) {
+        flex: 1;
+      }
+
+      > svg {
+        flex: none;
+        color: var(--color-text-secondary);
+      }
     }
   }
 
   &__limits {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 20px 32px;
-
     h3 {
-      margin: 0 0 8px;
+      margin: 0;
       font-size: 0.875rem;
       font-weight: 600;
     }
@@ -750,10 +832,68 @@
       gap: 8px;
     }
 
-    svg {
+    li svg {
       flex: none;
       margin-top: 2px;
       color: var(--color-text-secondary);
+    }
+
+    summary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 32px;
+      list-style: none;
+      cursor: pointer;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+
+      svg {
+        transition: transform 200ms $ease-out;
+      }
+    }
+
+    details[open] summary svg {
+      transform: rotate(90deg);
+    }
+
+    details > div {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-top: 8px;
+    }
+
+    // Browsers that can't animate to `auto` open it at once.
+    details {
+      interpolate-size: allow-keywords;
+
+      &::details-content {
+        block-size: 0;
+        overflow: clip;
+        opacity: 0;
+        transition:
+          block-size 200ms $ease-out,
+          opacity 200ms $ease-out,
+          content-visibility 200ms allow-discrete;
+      }
+
+      &[open]::details-content {
+        block-size: auto;
+        opacity: 1;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      summary svg {
+        transition: none;
+      }
+
+      details::details-content {
+        transition-property: opacity, content-visibility;
+      }
     }
   }
 }
