@@ -69,7 +69,3 @@ A Vercel rollback can't undo a migration. Rolling back means pointing the deploy
 3. Copy LabKit's default site in: `labkit/src/app/(frontend)/(site)/`, `labkit/src/components/site/`, `labkit/src/lib/site/`, `labkit/src/plugins/revalidateSite.ts`, and the two helpers they import, `labkit/src/config/server.ts` and `labkit/src/utils.ts`. Register the plugin after `labkitPlugin()`.
 4. Never add collections, globals or fields in the Lab's `payload.config.ts`, and never run `migrate:create` there. A missing module goes into core behind a Feature switch.
 5. Create the Lab's Turso database and Vercel project, apply the migrations, then create the first admin **before the first deploy**, because until an admin exists anyone who reaches `/admin/create-first-user` can claim it. Run the site locally against the production database (`TURSO_DATABASE_URL=libsql://… TURSO_AUTH_TOKEN=… bun run dev`; the Turso guard only applies on Vercel), open `http://localhost:3000/admin/create-first-user`, create the Operator's account, then push. [`onboard-a-lab.md`](../operator/onboard-a-lab.md) covers the data side.
-
-## LabKit's own deployment
-
-LabKit's repo is also deployed, as a demo of the default site: [trylabkit.vercel.app](https://trylabkit.vercel.app), on Turso `labkit-demo`, seeded with `scripts/seed-demo.ts`. It's the one deployment that follows LabKit's main directly, so a migration merged to LabKit must be applied to `labkit-demo` first, like any Lab's.
