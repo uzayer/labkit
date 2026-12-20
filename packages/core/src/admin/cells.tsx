@@ -18,6 +18,11 @@ export const FeaturedCell = ({ cellData }: DefaultCellComponentProps) =>
     </Pill>
   ) : null
 
+/** The role's name, which populateRoleLabel adds, instead of its key. */
+export const RoleCell = ({ cellData, rowData }: DefaultCellComponentProps) => (
+  <span>{rowData?.roleLabel ?? cellData}</span>
+)
+
 /** Prints only as much of a date as was recorded. Its collection needs `selectDatePrecision`. */
 export function PreciseDateCell({ cellData, rowData }: DefaultCellComponentProps) {
   if (!cellData) return null

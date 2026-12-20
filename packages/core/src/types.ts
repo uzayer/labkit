@@ -13,5 +13,6 @@ export type Project = DataFromCollectionSlug<'projects'>
 export type Publication = DataFromCollectionSlug<'publications'>
 export type ResearchTheme = DataFromCollectionSlug<'research-themes'>
 export type Team = DataFromCollectionSlug<'team'>
+export type TeamRole = DataFromCollectionSlug<'team-roles'>
 export type User = DataFromCollectionSlug<'users'>
 export type Venue = DataFromCollectionSlug<'venues'>

@@ -9,6 +9,7 @@ import * as migration_20261218_121624_row_ids from './20261218_121624_row_ids'
 import * as migration_20261218_121626_sessions_and_media_originals from './20261218_121626_sessions_and_media_originals'
 import * as migration_20261218_134050_version_history from './20261218_134050_version_history'
 import * as migration_20261218_221341_missing_for_good from './20261218_221341_missing_for_good'
+import * as migration_20261220_145856_person_titles_and_roles from './20261220_145856_person_titles_and_roles'
 
 export const migrations = [
   {
@@ -65,5 +66,10 @@ export const migrations = [
     up: migration_20261218_221341_missing_for_good.up,
     down: migration_20261218_221341_missing_for_good.down,
     name: '20261218_221341_missing_for_good',
+  },
+  {
+    up: migration_20261220_145856_person_titles_and_roles.up,
+    down: migration_20261220_145856_person_titles_and_roles.down,
+    name: '20261220_145856_person_titles_and_roles',
   },
 ]

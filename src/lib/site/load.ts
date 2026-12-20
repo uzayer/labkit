@@ -16,6 +16,7 @@ import type {
   Publication,
   ResearchTheme,
   Team,
+  TeamRole,
   Venue,
 } from '@/payload-types'
 
@@ -31,6 +32,7 @@ export interface SiteRecords {
   labInfo: LabInfo
   features: LabFeatures
   team: Team[]
+  teamRoles: TeamRole[]
   publications: Publication[]
   venues: Venue[]
   organizations: Organization[]
@@ -68,6 +70,7 @@ export async function loadSiteRecords(): Promise<SiteRecords> {
   const [
     labInfo,
     team,
+    teamRoles,
     publications,
     venues,
     organizations,
@@ -81,6 +84,7 @@ export async function loadSiteRecords(): Promise<SiteRecords> {
   ] = await Promise.all([
     payload.findGlobal({ slug: 'lab-info', depth: 0, overrideAccess: false }),
     payload.find({ collection: 'team', ...readSkippingJoins, sort: 'lastName' }),
+    payload.find({ collection: 'team-roles', ...read, sort: 'order' }),
     payload.find({
       collection: 'publications',
       ...readSkippingJoins,
@@ -116,6 +120,7 @@ export async function loadSiteRecords(): Promise<SiteRecords> {
     labInfo,
     features,
     team: team.docs,
+    teamRoles: teamRoles.docs,
     publications: publications.docs,
     venues: venues.docs,
     organizations: organizations.docs,

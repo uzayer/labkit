@@ -14,6 +14,7 @@ import ResearchThemes from './collections/ResearchThemes'
 import ReviewItems from './collections/ReviewItems'
 import Roles from './collections/Roles'
 import Team from './collections/Team'
+import TeamRoles from './collections/TeamRoles'
 import Users from './collections/Users'
 import Venues from './collections/Venues'
 import { labkitDashboard } from './dashboard/config'
@@ -28,6 +29,7 @@ import { ONBOARDING_PATH } from './onboarding/status'
 import { assertStrongCronSecret } from './utilities/assertCronSecret'
 import { checkRole } from './utilities/checkRole'
 import { initializeRoles } from './utilities/initRoles'
+import { initializeTeamRoles } from './utilities/initTeamRoles'
 import { googleLoginActive, googleLoginPlugin } from './auth/googleLogin'
 import { labkitEditor } from './editor'
 import { localization } from './localization'
@@ -176,6 +178,7 @@ export const labkitPlugin =
         behindFeature(ResearchThemes, 'researchThemes'),
         Venues,
         Organizations,
+        TeamRoles,
         ImportRuns,
         ReviewItems,
         ...templateCollections,
@@ -201,6 +204,7 @@ export const labkitPlugin =
         await config.onInit?.(payload)
         // Add the default roles if needed on system startup
         await initializeRoles(payload)
+        await initializeTeamRoles(payload)
       },
       upload: {
         ...config.upload,

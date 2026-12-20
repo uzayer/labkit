@@ -1,35 +1,65 @@
+import type { PayloadRequest } from 'payload'
+
 /**
- * A Team Member's `role`. The stored values are permanent: production rows hold
- * them, and ADR-0002 makes `role` alone decide a Team Member's group on the site.
- * Relabel freely; never rename a value.
- *
- * DIAL's own values (`graduate-ra`, `research-staff`, …) stay as they are. The
- * generic ones a typical Lab needs on day one (postdoc, PhD and master's
- * students, visiting researchers, non-research staff) sit alongside them.
- * `staff` is deliberately separate from `research-staff`: a lab manager or
- * administrator is not a researcher, and a site lists them apart.
+ * The groups a site lists people under, in page order. Fixed, because sites and the admin
+ * are built around them: a Lab edits its roles, and each role picks one of these.
  */
-export const TEAM_ROLES = [
-  { label: 'Director', value: 'director' },
-  { label: 'Faculty Member', value: 'faculty' },
-  { label: 'Postdoc', value: 'postdoc' },
-  { label: 'Research Staff', value: 'research-staff' },
-  { label: 'PhD Student', value: 'phd-student' },
-  { label: "Master's Student", value: 'masters-student' },
-  { label: 'Graduate RA', value: 'graduate-ra' },
-  { label: 'Undergraduate RA', value: 'undergraduate-ra' },
-  { label: 'Visiting Researcher', value: 'visiting' },
-  { label: 'Staff (lab manager, administration)', value: 'staff' },
+export const TEAM_ROLE_GROUPS = [
+  { label: 'Lead', value: 'lead' },
+  { label: 'Faculty and staff', value: 'faculty-staff' },
+  { label: 'Graduate', value: 'graduate' },
+  { label: 'Undergraduate', value: 'undergraduate' },
+  { label: 'Collaborators', value: 'collaborators' },
   { label: 'Alumni', value: 'alumni' },
-  { label: 'Interdisciplinary Collaborator', value: 'interdisciplinary-collaborator' },
-  { label: 'External Collaborator', value: 'external-collaborator' },
 ] as const
 
-export type TeamRoleValue = (typeof TEAM_ROLES)[number]['value']
+export type TeamRoleGroup = (typeof TEAM_ROLE_GROUPS)[number]['value']
 
-/** What an alum was while in the Lab: every role except `alumni` itself. */
-export const ALUMNI_ROLES = TEAM_ROLES.filter((role) => role.value !== 'alumni')
+/**
+ * The roles a new Lab starts with. From then on they are records (collections/TeamRoles).
+ * A Team Member's `role` stores the `key`, which is permanent (ADR-0002): relabel freely.
+ */
+export const DEFAULT_TEAM_ROLES: {
+  group: TeamRoleGroup
+  key: string
+  name: string
+  order: number
+}[] = [
+  { key: 'director', name: 'Director', group: 'lead', order: 1 },
+  { key: 'faculty', name: 'Faculty Member', group: 'faculty-staff', order: 1 },
+  { key: 'postdoc', name: 'Postdoc', group: 'faculty-staff', order: 2 },
+  { key: 'research-staff', name: 'Research Staff', group: 'faculty-staff', order: 3 },
+  { key: 'visiting', name: 'Visiting Researcher', group: 'faculty-staff', order: 4 },
+  { key: 'staff', name: 'Staff (lab manager, administration)', group: 'faculty-staff', order: 5 },
+  { key: 'phd-student', name: 'PhD Student', group: 'graduate', order: 1 },
+  { key: 'masters-student', name: "Master's Student", group: 'graduate', order: 2 },
+  { key: 'graduate-ra', name: 'Graduate RA', group: 'graduate', order: 3 },
+  { key: 'undergraduate-ra', name: 'Undergraduate RA', group: 'undergraduate', order: 1 },
+  {
+    key: 'interdisciplinary-collaborator',
+    name: 'Interdisciplinary Collaborator',
+    group: 'collaborators',
+    order: 1,
+  },
+  { key: 'external-collaborator', name: 'External Collaborator', group: 'collaborators', order: 2 },
+  { key: 'alumni', name: 'Alumni', group: 'alumni', order: 1 },
+]
 
-export const TEAM_ROLE_LABELS: Record<string, string> = Object.fromEntries(
-  TEAM_ROLES.map((role) => [role.value, role.label]),
-)
+/** Roles LabKit itself sets or checks, so they can be renamed but not deleted or regrouped. */
+export const BUILT_IN_ROLES: Record<string, string> = {
+  alumni: 'LabKit uses it to tell who has left.',
+  director: 'Setup gives it to the lab’s PI.',
+  'external-collaborator': 'Imports give it to co-authors.',
+}
+
+export const readTeamRoles = async (req: PayloadRequest) =>
+  (
+    await req.payload.find({
+      collection: 'team-roles',
+      depth: 0,
+      overrideAccess: true,
+      pagination: false,
+      req,
+      sort: ['group', 'order'],
+    })
+  ).docs

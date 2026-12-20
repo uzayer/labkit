@@ -15,6 +15,7 @@ const SITE_COLLECTIONS = new Set([
   'publications',
   'research-themes',
   'team',
+  'team-roles',
   'venues',
 ])
 const SITE_GLOBALS = new Set(['features', 'lab-info'])

@@ -5,7 +5,7 @@ import { PageHeader } from '@/components/site/page-header'
 import { PersonAvatar } from '@/components/site/person-avatar'
 import { EmptyState, Section } from '@/components/site/section'
 import { getSite, type Site } from '@/lib/site'
-import { ROLE_LABELS, teamMemberName, slugOf } from '@/lib/site/format'
+import { creditedName, slugOf, teamMemberName } from '@/lib/site/format'
 import { groupPeople } from '@/lib/site/people'
 import type { Team } from '@/payload-types'
 
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: 'People' }
 
 export default async function PeoplePage() {
   const site = await getSite()
-  const groups = groupPeople(site.listedTeam)
+  const groups = groupPeople(site.listedTeam, site.teamRoles)
   const current = site.listedTeam.filter((person) => person.role !== 'alumni').length
   const alumni = site.listedTeam.length - current
 
@@ -52,18 +52,19 @@ export default async function PeoplePage() {
 }
 
 function PersonEntry({ site, person }: { site: Site; person: Team }) {
-  const name = teamMemberName(person)
+  const name = creditedName(person)
   const isAlum = person.role === 'alumni'
   const affiliation = site.organizationName(person.affiliation, person.affiliationLabel)
   const details = isAlum
-    ? [
-        person.alumniRole ? ROLE_LABELS[person.alumniRole] : null,
-        person.alumniYear ? `until ${person.alumniYear}` : null,
-      ]
+    ? [site.roleName(person.alumniRole), person.alumniYear ? `until ${person.alumniYear}` : null]
     : [affiliation]
   return (
     <div className="group flex gap-4 py-5">
-      <PersonAvatar name={name} photo={site.avatarUrl(person.photo)} className="mt-1" />
+      <PersonAvatar
+        name={teamMemberName(person)}
+        photo={site.avatarUrl(person.photo)}
+        className="mt-1"
+      />
       <div className="flex min-w-0 flex-col gap-1">
         <Link
           href={`/people/${slugOf(person)}`}

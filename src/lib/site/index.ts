@@ -5,7 +5,7 @@ import { cache } from 'react'
 
 import type { Award, Grant, LabInfo, Media, Organization, Publication, Team } from '@/payload-types'
 
-import { slugOf, teamMemberName } from './format'
+import { creditedName, slugOf, teamMemberName } from './format'
 import { loadSiteRecords, type SiteRecords } from './load'
 import { mediaVariant } from './media-variant'
 import { SITE_CACHE_TAG } from './tag'
@@ -106,6 +106,8 @@ function createSite(records: SiteRecords) {
     return org?.name || label || null
   }
 
+  const roleByKey = new Map(records.teamRoles.map((role) => [role.key, role]))
+
   const credit = (key: string, teamMember: Ref<Team>, custom: CustomPerson): Credit | null => {
     const person = member(teamMember)
     if (person) {
@@ -129,7 +131,10 @@ function createSite(records: SiteRecords) {
 
   /** Team Members from a plain relationship list (a Project's team), as credits. */
   const peopleIn = (values: Ref<Team>[] | null | undefined): Credit[] =>
-    (values ?? []).flatMap((ref, i) => credit(refId(ref) ?? String(i), ref, null) ?? [])
+    (values ?? []).flatMap((ref, i) => {
+      const person = credit(refId(ref) ?? String(i), ref, null)
+      return person?.member ? [{ ...person, name: creditedName(person.member) }] : []
+    })
 
   const authorsOf = (pub: Publication): Credit[] =>
     [...(pub.authors ?? [])]
@@ -180,6 +185,9 @@ function createSite(records: SiteRecords) {
     /** The short name where the Lab has one, for tight spots like the header. */
     labShortName: records.labInfo.shortName || labName,
     listedTeam: records.team.filter(isListed),
+
+    /** A role's name. `role` and `alumniRole` hold its key. */
+    roleName: (key: string | null | undefined) => roleByKey.get(key)?.name ?? null,
 
     member,
     media,

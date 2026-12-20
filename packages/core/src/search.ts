@@ -1,6 +1,5 @@
 import { addDataAndFileToRequest, type CollectionSlug, type Endpoint } from 'payload'
 
-import { TEAM_ROLE_LABELS } from './collections/Team/roles'
 import { formatPreciseDate } from './utilities/preciseDate'
 
 export interface FoundRecord {
@@ -36,8 +35,9 @@ const SEARCHABLE: Partial<Record<CollectionSlug, Searchable>> = {
   team: {
     title: 'name',
     fields: ['role', 'displayInWebsite'],
-    detail: ({ displayInWebsite, role }) =>
-      displayInWebsite ? TEAM_ROLE_LABELS[role ?? ''] : 'not on the website',
+    // populateRoleLabel adds the role's name.
+    detail: ({ displayInWebsite, roleLabel }) =>
+      displayInWebsite ? roleLabel : 'not on the website',
     // Lab members before the co-authors imports bring in.
     sort: '-displayInWebsite',
   },

@@ -18,6 +18,7 @@ type ToolAccess = Extract<NonNullable<CollectionTools>['find'], object>['access'
 const EDITABLE = [
   'publications',
   'team',
+  'team-roles',
   'news',
   'projects',
   'awards',

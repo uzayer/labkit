@@ -1,35 +1,35 @@
-import type { Team } from '@/payload-types'
+import type { TeamRoleGroup } from '@labkit/core'
+
+import type { Team, TeamRole } from '@/payload-types'
 
 /**
- * The People page's groups, in page order. `role` alone decides a Team
- * Member's group (ADR-0002), so this list is the whole rule: edit the titles,
- * order or grouping to suit the Lab. A role missing from every group is not
- * shown on the People page, though the person keeps their own page.
+ * The People page's groups, in page order. A Team Member's `role` alone decides
+ * their group (ADR-0002), through the group that role has under Lab roles: edit
+ * the titles or order here to suit the Lab.
  */
-export const PEOPLE_GROUPS: { title: string; roles: Team['role'][] }[] = [
-  { title: 'Leadership', roles: ['director'] },
-  { title: 'Faculty and researchers', roles: ['faculty', 'postdoc', 'research-staff', 'visiting'] },
-  { title: 'Graduate students', roles: ['phd-student', 'masters-student', 'graduate-ra'] },
-  { title: 'Undergraduate researchers', roles: ['undergraduate-ra'] },
-  { title: 'Staff', roles: ['staff'] },
-  {
-    title: 'Collaborators',
-    roles: ['interdisciplinary-collaborator', 'external-collaborator'],
-  },
-  { title: 'Alumni', roles: ['alumni'] },
+const PEOPLE_GROUPS: { title: string; group: TeamRoleGroup }[] = [
+  { title: 'Leadership', group: 'lead' },
+  { title: 'Faculty and staff', group: 'faculty-staff' },
+  { title: 'Graduate students', group: 'graduate' },
+  { title: 'Undergraduate researchers', group: 'undergraduate' },
+  { title: 'Collaborators', group: 'collaborators' },
+  { title: 'Alumni', group: 'alumni' },
 ]
 
 /** Within a group: in role order, then by surname. */
-export function groupPeople(people: Team[]) {
-  return PEOPLE_GROUPS.map((group) => ({
-    title: group.title,
-    members: people
-      .filter((person) => group.roles.includes(person.role))
-      .sort(
-        (a, b) =>
-          group.roles.indexOf(a.role) - group.roles.indexOf(b.role) ||
-          (b.alumniYear ?? 0) - (a.alumniYear ?? 0) ||
-          a.lastName.localeCompare(b.lastName),
-      ),
-  })).filter((group) => group.members.length > 0)
+export function groupPeople(people: Team[], roles: TeamRole[]) {
+  return PEOPLE_GROUPS.map(({ group, title }) => {
+    const keys = roles.filter((role) => role.group === group).map((role) => role.key)
+    return {
+      title,
+      members: people
+        .filter((person) => keys.includes(person.role))
+        .sort(
+          (a, b) =>
+            keys.indexOf(a.role) - keys.indexOf(b.role) ||
+            (b.alumniYear ?? 0) - (a.alumniYear ?? 0) ||
+            a.lastName.localeCompare(b.lastName),
+        ),
+    }
+  }).filter((group) => group.members.length > 0)
 }

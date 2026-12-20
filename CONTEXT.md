@@ -32,6 +32,10 @@ _Avoid_: admin, importer
 A person record in the Lab's publication graph. Includes co-authors from other institutions, not only Lab members — being _in_ the graph and being _shown on the website_ are two separate decisions.
 _Avoid_: person, author, staff
 
+**Role**:
+What a Team Member is in the Lab, such as Director or Graduate RA. Each Lab edits its own list, and every Role belongs to one fixed group that decides where its people are listed. Separate from a user's dashboard permissions, which Payload also calls roles.
+_Avoid_: position, job title, rank
+
 **Custom Author**:
 A named author on a Publication who has no Team Member record — a structured free-text identity (name, ORCID, affiliation) rather than a relationship.
 _Avoid_: external author, unmatched author

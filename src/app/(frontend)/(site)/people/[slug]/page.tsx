@@ -13,7 +13,7 @@ import { RichText, hasContent } from '@/components/site/rich-text'
 import { Section } from '@/components/site/section'
 import { serverUrl } from '@/config/server'
 import { getSite } from '@/lib/site'
-import { AWARD_CATEGORY_LABELS, ROLE_LABELS, teamMemberName, slugOf } from '@/lib/site/format'
+import { AWARD_CATEGORY_LABELS, creditedName, teamMemberName, slugOf } from '@/lib/site/format'
 import { label, pageTitle } from '@/lib/site/typography'
 import { cn } from '@/utils'
 
@@ -45,7 +45,7 @@ export default async function PersonPage({ params }: Props) {
   const person = site.findPerson((await params).slug)
   if (!person) notFound()
 
-  const name = teamMemberName(person)
+  const name = creditedName(person)
   const affiliation = site.organizationName(person.affiliation, person.affiliationLabel)
   const publications = site.publicationsBy(person.id)
   const projects = site.projectsWith(person.id)
@@ -53,10 +53,10 @@ export default async function PersonPage({ params }: Props) {
   const awards = site.awardsFor(person.id)
   const role =
     person.role === 'alumni'
-      ? ['Alumni', person.alumniRole && `formerly ${ROLE_LABELS[person.alumniRole]}`]
+      ? ['Alumni', person.alumniRole && `formerly ${site.roleName(person.alumniRole)}`]
           .filter(Boolean)
           .join(', ')
-      : ROLE_LABELS[person.role]
+      : site.roleName(person.role)
   const links = [
     ...(person.socials ?? []).map((s) => ({ href: s.url, text: SOCIAL_LABELS[s.platform] })),
     person.orcid ? { href: `https://orcid.org/${person.orcid}`, text: 'ORCID' } : null,
@@ -97,7 +97,11 @@ export default async function PersonPage({ params }: Props) {
             ))}
           </div>
         </div>
-        <PersonAvatar name={name} photo={site.avatarUrl(person.photo)} size="lg" />
+        <PersonAvatar
+          name={teamMemberName(person)}
+          photo={site.avatarUrl(person.photo)}
+          size="lg"
+        />
       </header>
 
       {(hasContent(person.bio) || (person.researchInterests?.length ?? 0) > 0) && (

@@ -3,14 +3,10 @@
  * values; relabel freely, but the keys are stored select values (ADR-0002) and
  * never change.
  */
-import { TEAM_ROLES } from '@labkit/core'
+import { withHonorific } from '@labkit/core'
 import { PUBLICATION_TYPES } from '@labkit/core/publication-types'
 
 import type { Award, Grant, News, Publication, Team } from '@/payload-types'
-
-export const ROLE_LABELS: Record<string, string> = Object.fromEntries(
-  TEAM_ROLES.map((role) => [role.value, role.label]),
-)
 
 const PUBLICATION_TYPE_LABELS: Record<string, string> = Object.fromEntries(
   PUBLICATION_TYPES.map((type) => [type.value, type.label]),
@@ -63,6 +59,10 @@ export const INVESTIGATOR_ROLE_LABELS: Record<string, string> = {
 export const teamMemberName = (
   member: Pick<Team, 'name' | 'firstName' | 'middleName' | 'lastName'>,
 ) => member.name || [member.firstName, member.middleName, member.lastName].filter(Boolean).join(' ')
+
+/** The name with "Dr." or "Prof.", for credits and profiles. Author lists use `teamMemberName`. */
+export const creditedName = (member: Team) =>
+  withHonorific(teamMemberName(member), member.honorific)
 
 /**
  * A record's URL segment: its slug, or its id where it has none. Records made

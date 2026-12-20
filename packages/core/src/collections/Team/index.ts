@@ -4,7 +4,6 @@ import { anyone } from '../../access/anyone'
 import { keepHistory } from '../history'
 import { listTabs } from '../../admin/tabs'
 import {
-  asChoices,
   asNameOrRecord,
   asPhoto,
   drawnElsewhere,
@@ -26,7 +25,8 @@ import { clearEmptyIds } from './hooks/clearEmptyIds'
 import { clearRepeatedAffiliation } from './hooks/clearRepeatedAffiliation'
 import { composeFullName, populateFullName } from './hooks/populateFullName'
 import { populateRoleLabel } from './hooks/populateRoleLabel'
-import { ALUMNI_ROLES, TEAM_ROLES } from './roles'
+import { HONORIFICS } from './honorifics'
+import { validateRole } from './validateRole'
 
 const onSite: Where = { displayInWebsite: { equals: true } }
 
@@ -103,13 +103,17 @@ const Team: CollectionConfig = {
         tip('sameName', 'SameName'),
         {
           name: 'role',
-          type: 'select',
+          type: 'text',
           required: true,
           index: true,
-          options: [...TEAM_ROLES],
+          validate: validateRole(),
           admin: {
-            components: asChoices,
-            description: 'Decides the group they are listed under.',
+            components: {
+              Cell: '@labkit/core/client#RoleCell',
+              Field: '@labkit/core/client#RoleField',
+            },
+            description:
+              'Decides the group they are listed under. Add or rename roles under Lab roles.',
           },
         },
       ],
@@ -117,14 +121,27 @@ const Team: CollectionConfig = {
     // Put together from the three above by populateFullName.
     { name: 'name', type: 'text', required: false, admin: { hidden: true } },
     {
-      name: 'title',
-      label: 'Job title',
-      type: 'text',
-      required: true,
-      admin: {
-        components: { afterInput: ['@labkit/core/client#TitleSuggestions'] },
-        placeholder: 'Research Assistant',
-      },
+      type: 'row',
+      fields: [
+        {
+          name: 'title',
+          label: 'Job title',
+          type: 'text',
+          required: true,
+          admin: {
+            components: { afterInput: ['@labkit/core/client#TitleSuggestions'] },
+            placeholder: 'Research Assistant',
+            width: '70%',
+          },
+        },
+        {
+          name: 'honorific',
+          label: 'Title before their name',
+          type: 'select',
+          options: [...HONORIFICS],
+          admin: { description: 'Not shown in author lists.', width: '30%' },
+        },
+      ],
     },
     {
       name: 'emerging',
@@ -156,9 +173,12 @@ const Team: CollectionConfig = {
         {
           name: 'alumniRole',
           label: 'What they were in the lab',
-          type: 'select',
-          options: [...ALUMNI_ROLES],
-          admin: { width: '30%' },
+          type: 'text',
+          validate: validateRole({ former: true }),
+          admin: {
+            components: { Field: '@labkit/core/client#FormerRoleField' },
+            width: '30%',
+          },
         },
       ],
     },
