@@ -26,6 +26,7 @@ import { clearRepeatedAffiliation } from './hooks/clearRepeatedAffiliation'
 import { composeFullName, populateFullName } from './hooks/populateFullName'
 import { populateRoleLabel } from './hooks/populateRoleLabel'
 import { HONORIFICS } from './honorifics'
+import { readEmail } from './readEmail'
 import { validateRole } from './validateRole'
 
 const onSite: Where = { displayInWebsite: { equals: true } }
@@ -207,7 +208,8 @@ const Team: CollectionConfig = {
         {
           name: 'email',
           type: 'email',
-          admin: { placeholder: 'Shown on their page', width: '50%' },
+          access: { read: readEmail },
+          admin: { placeholder: 'Shown on their page, except for alumni', width: '50%' },
         },
       ],
     },
