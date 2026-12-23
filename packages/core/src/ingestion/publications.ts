@@ -77,12 +77,26 @@ export async function loadPublicationIndexes(payload: Payload): Promise<Publicat
     // Team's default sort is for the admin list; matching keeps its own order.
     payload.find({
       collection: 'team',
+      depth: 0,
       pagination: false,
       overrideAccess: true,
       sort: '-createdAt',
+      select: { name: true, alternateNames: true, orcid: true, dblp_pid: true },
     }),
-    payload.find({ collection: 'organizations', pagination: false, overrideAccess: true }),
-    payload.find({ collection: 'venues', pagination: false, overrideAccess: true }),
+    payload.find({
+      collection: 'organizations',
+      depth: 0,
+      pagination: false,
+      overrideAccess: true,
+      select: { name: true, ror_id: true },
+    }),
+    payload.find({
+      collection: 'venues',
+      depth: 0,
+      pagination: false,
+      overrideAccess: true,
+      select: { name: true, alternateNames: true, issn: true, openalex_id: true },
+    }),
     payload.find({
       collection: 'publications',
       pagination: false,
@@ -341,18 +355,31 @@ async function loadPreprintRelations(
   indexes: PublicationIndexes,
 ): Promise<Map<string, VersionRelations>> {
   indexes.knownRelations ??= new Map()
-  for (const entry of indexes.publicationIndex) {
-    if (!entry.doi || entry.versionOf || !isPreprintEntry(entry)) continue
-    if (indexes.knownRelations.has(entry.id)) continue
-    const crossrefJson = await fetchCrossrefByDoi(entry.doi)
-    let relations = crossrefJson
-      ? mapCrossrefToPublicationFields(crossrefJson).relations
-      : undefined
-    if (!crossrefJson && (await fetchRegistrationAgency(entry.doi))?.toLowerCase() === 'datacite') {
-      const dataciteJson = await fetchDataciteByDoi(entry.doi)
-      relations = dataciteJson ? mapDataciteToPublicationFields(dataciteJson).relations : undefined
-    }
-    indexes.knownRelations.set(entry.id, relations ?? { publishedVersions: [], preprints: [] })
+  const pending = indexes.publicationIndex.filter(
+    (entry) =>
+      entry.doi &&
+      !entry.versionOf &&
+      isPreprintEntry(entry) &&
+      !indexes.knownRelations!.has(entry.id),
+  )
+  const CONCURRENCY = 4
+  for (let i = 0; i < pending.length; i += CONCURRENCY) {
+    await Promise.all(
+      pending.slice(i, i + CONCURRENCY).map(async (entry) => {
+        const doi = entry.doi!
+        const crossrefJson = await fetchCrossrefByDoi(doi)
+        let relations = crossrefJson
+          ? mapCrossrefToPublicationFields(crossrefJson).relations
+          : undefined
+        if (!crossrefJson && (await fetchRegistrationAgency(doi))?.toLowerCase() === 'datacite') {
+          const dataciteJson = await fetchDataciteByDoi(doi)
+          relations = dataciteJson
+            ? mapDataciteToPublicationFields(dataciteJson).relations
+            : undefined
+        }
+        indexes.knownRelations!.set(entry.id, relations ?? { publishedVersions: [], preprints: [] })
+      }),
+    )
   }
   return indexes.knownRelations
 }
@@ -563,7 +590,7 @@ export async function hydratePublicationFromDoi(
   dryRun: boolean,
   sourceContext: string,
   /** Set when this call imports an arXiv preprint's published version; stops the recursion. */
-  { forPreprint }: { forPreprint?: string } = {},
+  { forPreprint, displayInWebsite }: { forPreprint?: string; displayInWebsite?: boolean } = {},
 ): Promise<HydratePublicationResult | null> {
   const normalizedDoi = normalizeDoi(doi)
 
@@ -743,7 +770,11 @@ export async function hydratePublicationFromDoi(
     openalex_id: openalexIdTaken ? undefined : openalexFields.openalex_id,
     isOpenAccess: openalexFields.isOpenAccess,
     ...(openalexFields.pdfUrl ? { pdf: { type: 'link', link: openalexFields.pdfUrl } } : {}),
-    ...(publishedVersion ? { versionOf: publishedVersion.id, displayInWebsite: false } : {}),
+    ...(publishedVersion
+      ? { versionOf: publishedVersion.id, displayInWebsite: false }
+      : displayInWebsite !== undefined
+        ? { displayInWebsite }
+        : {}),
     authors,
     ...venueFields,
     provenance: {

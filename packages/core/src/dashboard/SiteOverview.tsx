@@ -72,6 +72,7 @@ export async function SiteOverview({ permissions, req }: WidgetServerProps) {
       collection: 'team',
       depth: 1,
       limit: FACES,
+      pagination: true,
       select: { photo: true },
       sort: 'name',
       where: {

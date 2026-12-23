@@ -137,7 +137,8 @@ function Wizard({ initial }: { initial: WizardInitialState }) {
         <a
           href={adminRoute}
           onClick={() => {
-            document.cookie = `${SETUP_LATER_COOKIE}=1; path=/; max-age=${60 * 60 * 24 * 30}; samesite=lax`
+            const secure = window.location.protocol === 'https:' ? '; secure' : ''
+            document.cookie = `${SETUP_LATER_COOKIE}=1; path=/; max-age=${60 * 60 * 24 * 30}; samesite=lax${secure}`
           }}
         >
           Set up later
@@ -153,7 +154,12 @@ function Wizard({ initial }: { initial: WizardInitialState }) {
               key={label}
               className={number === step ? 'is-current' : number < step ? 'is-done' : undefined}
             >
-              <button type="button" disabled={!reachable} onClick={() => setStep(number)}>
+              <button
+                type="button"
+                aria-current={number === step ? 'step' : undefined}
+                disabled={!reachable}
+                onClick={() => setStep(number)}
+              >
                 <span>{number}</span> {label}
               </button>
             </li>
@@ -306,7 +312,13 @@ function PiStep({
           {pi.name || 'The PI'} ({pi.orcid}) is set up as the Lab&apos;s Director.
         </Banner>
       )}
-      <div className="labkit-onboarding__inline">
+      <form
+        className="labkit-onboarding__inline"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (!busy && orcidInput.trim()) void find()
+        }}
+      >
         <TextInput
           path="orcid"
           label="ORCID iD"
@@ -316,10 +328,10 @@ function PiStep({
             setOrcidInput(event.target.value)
           }
         />
-        <Button buttonStyle="secondary" disabled={busy || !orcidInput.trim()} onClick={find}>
+        <Button type="submit" buttonStyle="secondary" disabled={busy || !orcidInput.trim()}>
           Look up
         </Button>
-      </div>
+      </form>
 
       {lookup && lookup.teamMember && (
         <Banner type="brand">
@@ -416,7 +428,7 @@ function LabInfoStep({
 }: {
   api: (path: string) => string
   labInfo: LabInfoForm
-  onChange: (next: LabInfoForm) => void
+  onChange: React.Dispatch<React.SetStateAction<LabInfoForm>>
   onBack: () => void
   onDone: () => void
 }) {
@@ -424,7 +436,7 @@ function LabInfoStep({
   const field =
     (key: keyof Omit<LabInfoForm, 'logo'>) =>
     (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-      onChange({ ...labInfo, [key]: event.target.value })
+      onChange((current) => ({ ...current, [key]: event.target.value }))
 
   const uploadLogo = async (file: File) => {
     setBusy(true)
@@ -436,10 +448,10 @@ function LabInfoStep({
         api('/media'),
         { method: 'POST', body: form },
       )
-      onChange({
-        ...labInfo,
+      onChange((current) => ({
+        ...current,
         logo: { id: doc.id, url: doc.url ?? null, filename: doc.filename ?? null },
-      })
+      }))
     } catch (error) {
       toast.error((error as Error).message)
     } finally {
@@ -534,13 +546,15 @@ function LabInfoStep({
         onChange={field('description')}
       />
       <div className="labkit-onboarding__logo">
-        <span className="labkit-onboarding__label">Logo</span>
+        <label className="labkit-onboarding__label" htmlFor="labkit-onboarding-logo">
+          Logo
+        </label>
         {labInfo.logo?.url && <img src={labInfo.logo.url} alt="" />}
         {labInfo.logo && !labInfo.logo.url && <span>{labInfo.logo.filename}</span>}
         <input
+          id="labkit-onboarding-logo"
           type="file"
           accept="image/*"
-          aria-label="Upload a logo"
           disabled={busy}
           onChange={(event) => {
             const file = event.target.files?.[0]

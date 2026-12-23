@@ -32,13 +32,20 @@ export const googleLoginPlugin = (): Plugin =>
     getUserInfo: async (accessToken: string) => {
       const response = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
         headers: { Authorization: `Bearer ${accessToken}` },
+        signal: AbortSignal.timeout(10_000),
       })
+      if (!response.ok) {
+        throw new Error(`Failed to fetch Google user info (${response.status})`)
+      }
       const user = await response.json()
-      if (!user.email_verified) {
+      if (!user.email_verified || typeof user.email !== 'string') {
         throw new Error('Email not verified')
       }
       const allowedDomains = process.env.ALLOWED_EMAIL_DOMAINS?.split(',')
-      if (allowedDomains && !allowedDomains.includes(user.email.split('@')?.[1])) {
+        .map((domain) => domain.trim().toLowerCase())
+        .filter(Boolean)
+      const emailDomain = user.email.split('@')[1]?.toLowerCase()
+      if (allowedDomains?.length && (!emailDomain || !allowedDomains.includes(emailDomain))) {
         throw new Error('Email domain not allowed')
       }
 
@@ -59,6 +66,6 @@ export const googleLoginPlugin = (): Plugin =>
     },
     failureRedirect: (_, error) => {
       console.error(error)
-      return '/login'
+      return '/admin/login'
     },
   })

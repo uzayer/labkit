@@ -50,25 +50,21 @@ export async function addPublicationByDoi(payload: Payload, text: string): Promi
       indexes,
       false,
       `DOI quick-add: ${doi}`,
+      { displayInWebsite: false },
     )
-    if (result) {
-      await payload.update({
-        collection: 'publications',
-        id: result.id,
-        data: { displayInWebsite: false },
-        depth: 0,
-        overrideAccess: true,
-      })
-    }
+    const created = result?.action === 'created'
     await persistRunProgress(payload, run.id, {
       total: 1,
       processed: 1,
-      created: result ? 1 : 0,
-      skippedExisting: 0,
+      created: created ? 1 : 0,
+      skippedExisting: result?.action === 'skipped-existing' ? 1 : 0,
       failed: result ? 0 : 1,
     })
     await finalizeRun(payload, run.id, report, 'completed')
-    return result ? { status: 'created', id: result.id } : { status: 'not-found' }
+    if (!result) return { status: 'not-found' }
+    return result.action === 'skipped-existing'
+      ? { status: 'exists', id: result.id }
+      : { status: 'created', id: result.id }
   } catch (error) {
     await finalizeRun(payload, run.id, report, 'failed', String(error))
     throw error

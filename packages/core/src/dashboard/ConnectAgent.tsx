@@ -198,7 +198,7 @@ function Code({ code }: { code: string }) {
   return (
     <div className="labkit-connect__code">
       <pre>{code}</pre>
-      <Button aria-label={`Copy: ${code}`} buttonStyle="secondary" margin={false} onClick={copy}>
+      <Button aria-label="Copy command" buttonStyle="secondary" margin={false} onClick={copy}>
         <CopyLabel copied={copied} />
       </Button>
       <CopyStatus copied={copied} />
@@ -234,7 +234,13 @@ const Limits = ({ can, items }: { can?: boolean; items: string[] }) => (
 /** How to connect an AI agent to this site's MCP server (mcp.ts). */
 export function ConnectAgent({ features, url }: { features: LabFeatures; url: string }) {
   const all = clients(url)
-  const local = /^(localhost|127\.0\.0\.1)$/.test(new URL(url).hostname)
+  let hostname = ''
+  try {
+    hostname = new URL(url).hostname
+  } catch {
+    hostname = ''
+  }
+  const local = /^(localhost|127\.0\.0\.1)$/.test(hostname)
   // Start on one that works: a web agent can't reach a copy running on this computer.
   const works = (c: Client) => !local || !c.web
   const [chosen, setChosen] = useState<string>()

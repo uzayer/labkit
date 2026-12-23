@@ -163,7 +163,9 @@ const stage = ({ from, path, refuse, via }: ImportFrom): Endpoint => ({
         where: { and: [{ id: { equals: waiting.id } }, { status: { equals: 'staged' } }] },
         data: { candidates },
       })
-      return json(runSummary(updated ?? (await loadRun(req, waiting.id, via))!))
+      const current = updated ?? (await loadRun(req, waiting.id, via))
+      if (!current) return json({ error: 'Import Run not found.' }, 404)
+      return json(runSummary(current))
     }
 
     const run = await req.payload.create({
@@ -245,7 +247,11 @@ const start = ({ path, refuse, via }: ImportFrom): Endpoint => ({
         },
       },
     })
-    if (!claimed) return json(runSummary((await loadRun(req, run.id, via))!))
+    if (!claimed) {
+      const current = await loadRun(req, run.id, via)
+      if (!current) return json({ error: 'Import Run not found.' }, 404)
+      return json(runSummary(current))
+    }
 
     try {
       await queueImportRun(req.payload, run.id, { batchSize: batchSize as number | undefined })
@@ -259,7 +265,8 @@ const start = ({ path, refuse, via }: ImportFrom): Endpoint => ({
       throw error
     }
     const queued = await loadRun(req, run.id, via)
-    return json(runSummary(queued!))
+    if (!queued) return json({ error: 'Import Run not found.' }, 404)
+    return json(runSummary(queued))
   }),
 })
 
@@ -299,14 +306,18 @@ const tick = ({ path, via }: ImportFrom): Endpoint => ({
       }
     }
 
-    const fresh = (await loadRun(req, run.id, via))!
-    const openReviewItems = (
-      await req.payload.count({
-        collection: 'review-items',
-        where: { and: [{ run: { equals: run.id } }, { status: { equals: 'open' } }] },
-        overrideAccess: true,
-      })
-    ).totalDocs
+    const fresh = await loadRun(req, run.id, via)
+    if (!fresh) return json({ error: 'Import Run not found.' }, 404)
+    const openReviewItems =
+      fresh.status === 'running'
+        ? 0
+        : (
+            await req.payload.count({
+              collection: 'review-items',
+              where: { and: [{ run: { equals: run.id } }, { status: { equals: 'open' } }] },
+              overrideAccess: true,
+            })
+          ).totalDocs
     return json({ ...runSummary(fresh), openReviewItems })
   }),
 })

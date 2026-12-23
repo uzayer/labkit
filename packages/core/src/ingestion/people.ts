@@ -164,7 +164,13 @@ async function collectCustomEntries(
   arrayField: string,
   customField: string,
 ): Promise<CustomAuthorIndexEntry[]> {
-  const { docs } = await payload.find({ collection, pagination: false, overrideAccess: true })
+  const { docs } = await payload.find({
+    collection,
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+    select: { [arrayField]: true },
+  })
   const entries: CustomAuthorIndexEntry[] = []
 
   for (const doc of docs as unknown as Array<Record<string, unknown>>) {

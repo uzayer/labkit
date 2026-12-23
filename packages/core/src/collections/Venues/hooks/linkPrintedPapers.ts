@@ -11,12 +11,20 @@ export const linkPrintedPapers: CollectionAfterChangeHook = async ({ data, doc, 
   const { payload } = req
   const asEditor = { depth: 0, overrideAccess: false, req } as const
   try {
+    const hasWildcard = /[%_]/.test(printedAs)
     const { docs } = await payload.find({
       ...asEditor,
       collection: 'publications',
       pagination: false,
       select: { venueLabel: true },
-      where: { and: [{ venue: { exists: false } }, { venueLabel: { exists: true } }] },
+      where: {
+        and: [
+          { venue: { exists: false } },
+          hasWildcard
+            ? { venueLabel: { exists: true } }
+            : { venueLabel: { like: `%${printedAs}%` } },
+        ],
+      },
     })
     const ids = docs.filter(({ venueLabel }) => venueLabel?.trim() === printedAs).map((p) => p.id)
     const { errors } = ids.length

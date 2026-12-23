@@ -305,7 +305,6 @@ function Palette({ onClose }: { onClose: () => void }) {
           aria-label="Results"
           className="cmd-palette__results"
           id={listId}
-          key={text}
           onClick={(event) => {
             if ((event.target as Element).closest('a')) onClose()
           }}

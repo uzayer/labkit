@@ -37,7 +37,9 @@ function datePartsToIso(dateParts?: { 'date-parts'?: number[][] }): string | und
   const parts = dateParts?.['date-parts']?.[0]
   if (!parts || parts.length === 0) return undefined
   const [year, month = 1, day = 1] = parts
-  return new Date(Date.UTC(year, month - 1, day)).toISOString()
+  if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) return undefined
+  const date = new Date(Date.UTC(year, month - 1, day))
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString()
 }
 
 function yearFromDateParts(dateParts?: { 'date-parts'?: number[][] }): number | undefined {

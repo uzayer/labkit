@@ -195,7 +195,13 @@ export async function fetchJsonWithRetry(
           const contentType = response.headers.get('content-type') ?? ''
           if (!contentType.toLowerCase().includes('json')) return { done: true, value: null }
           try {
-            const json = (await response.json()) as unknown
+            const declaredLength = Number(response.headers.get('content-length'))
+            if (Number.isFinite(declaredLength) && declaredLength > MAX_JSON_BYTES) {
+              return { done: true, value: null }
+            }
+            const text = await response.text()
+            if (text.length > MAX_JSON_BYTES) return { done: true, value: null }
+            const json = JSON.parse(text) as unknown
             store(json)
             return { done: true, value: json }
           } catch {
@@ -226,6 +232,8 @@ export async function fetchJsonWithRetry(
 
   return null
 }
+
+const MAX_JSON_BYTES = 10 * 1024 * 1024
 
 export function defaultHeaders(headers?: HeadersInit): Headers {
   const merged = new Headers(headers)
@@ -258,7 +266,11 @@ export async function fetchCrossrefByDoi(doi: string): Promise<unknown | null> {
 
 /** A DOI in a URL path, its `/` kept literal (10.48550/arXiv.x, not 10.48550%2FarXiv.x). */
 function doiPath(doi: string): string {
-  return doi.split('/').map(encodeURIComponent).join('/')
+  return doi
+    .split('/')
+    .map((segment) => (segment === '.' || segment === '..' ? '' : encodeURIComponent(segment)))
+    .filter(Boolean)
+    .join('/')
 }
 
 /**

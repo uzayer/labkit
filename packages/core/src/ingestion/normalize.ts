@@ -43,9 +43,14 @@ export function splitCommaList(value?: string): string[] {
  */
 export function yearToDate(year: string | number, endOfYear = false): string {
   const y = typeof year === 'string' ? parseInt(year, 10) : year
-  return endOfYear
-    ? new Date(Date.UTC(y, 11, 31)).toISOString()
-    : new Date(Date.UTC(y, 0, 1)).toISOString()
+  if (!Number.isFinite(y)) {
+    throw new Error(`Invalid year: ${year}`)
+  }
+  const date = endOfYear ? new Date(Date.UTC(y, 11, 31)) : new Date(Date.UTC(y, 0, 1))
+  if (Number.isNaN(date.getTime())) {
+    throw new Error(`Invalid year: ${year}`)
+  }
+  return date.toISOString()
 }
 
 const NAMED_ENTITIES: Record<string, string> = {

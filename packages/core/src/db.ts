@@ -65,7 +65,11 @@ function addSessionsOneByOne(db: Adapter): Adapter {
     await db.drizzle
       .delete(rows)
       .where(and(eq(rows._parentID, id), lt(rows.expiresAt, new Date().toISOString())))
-    return updateOne.call(db, { ...args, data: { sessions: { $push: added }, updatedAt: null } })
+    const { sessions: _sessions, ...rest } = data
+    return updateOne.call(db, {
+      ...args,
+      data: { ...rest, sessions: { $push: added }, updatedAt: null },
+    })
   }
   return db
 }

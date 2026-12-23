@@ -1,17 +1,51 @@
 import { defineCollectionTool } from '@payloadcms/plugin-mcp'
 import type { CollectionSlug, GlobalSlug, PayloadRequest } from 'payload'
 
-/** The search index and the import queue: they never hold a Media link of their own. */
-const NOT_CONTENT = ['search', 'import-runs', 'review-items']
+/** Collections that never hold a Media link of their own (or hold sensitive auth/role data). */
+const NOT_CONTENT = ['search', 'import-runs', 'review-items', 'users', 'roles', 'team-roles']
 
 type MediaFile = { id: number | string; filename?: string | null }
+
+/**
+ * Checks whether a parsed record tree references any Media ID (exact scalar match)
+ * or filename (exact match or URL/path segment boundary, avoiding `a.png` matching `ba.png`).
+ */
+function collectMediaHits(
+  record: unknown,
+  idSet: Set<string>,
+  filenameList: Array<{ id: string; re: RegExp; filename: string }>,
+  recordID: unknown,
+  hits: Set<string>,
+): void {
+  const stack: unknown[] = [record]
+  const ownId = recordID !== undefined ? String(recordID) : undefined
+  while (stack.length > 0) {
+    const value = stack.pop()
+    if (typeof value === 'string') {
+      if (value !== ownId && idSet.has(value)) hits.add(value)
+      if (filenameList.length > 0) {
+        for (const entry of filenameList) {
+          if (entry.id === ownId || hits.has(entry.id)) continue
+          if (value === entry.filename || entry.re.test(value)) hits.add(entry.id)
+        }
+      }
+    } else if (typeof value === 'number') {
+      const asString = String(value)
+      if (asString !== ownId && idSet.has(asString)) hits.add(asString)
+    } else if (Array.isArray(value)) {
+      for (const item of value) stack.push(item)
+    } else if (value && typeof value === 'object') {
+      for (const item of Object.values(value)) stack.push(item)
+    }
+  }
+}
 
 /**
  * Where each Media file is still used, by Media ID. The database blanks a link to a deleted
  * file without an error, so nothing else would warn that a record lost its photo.
  *
- * It looks for the file's ID or name anywhere in each record, which also covers rich text,
- * page blocks and drafts. Labs have hundreds of records, so reading them all is fine.
+ * Walks each record's values, which also covers rich text, page blocks and drafts.
+ * Labs have hundreds of records, so reading them all is fine.
  */
 export const findMediaUses = async (
   req: PayloadRequest,
@@ -19,12 +53,23 @@ export const findMediaUses = async (
 ): Promise<Map<string, string[]>> => {
   const { payload } = req
   const uses = new Map<string, Set<string>>()
+  const idSet = new Set(files.map((file) => String(file.id)))
+  const filenameList = files.flatMap(({ id, filename }) => {
+    if (!filename) return []
+    const escaped = filename.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    return [
+      {
+        id: String(id),
+        filename,
+        re: new RegExp(`(?:^|[/\\\\\\s"'?&=])${escaped}(?:$|[\\s"'?#&])`),
+      },
+    ]
+  })
   const note = (label: string, record: unknown, recordID?: unknown) => {
-    const text = JSON.stringify(record)
-    for (const { id, filename } of files) {
-      if (id === recordID) continue
-      if (!text.includes(JSON.stringify(id)) && !(filename && text.includes(filename))) continue
-      uses.set(String(id), (uses.get(String(id)) ?? new Set()).add(label))
+    const hits = new Set<string>()
+    collectMediaHits(record, idSet, filenameList, recordID, hits)
+    for (const id of hits) {
+      uses.set(id, (uses.get(id) ?? new Set()).add(label))
     }
   }
   // Every record counts, including ones this user can't open.

@@ -96,7 +96,9 @@ export function useFillForm() {
       if (!visible(path)) continue
       const isArray = visible(path)?.type === 'array'
       if (!isFree(path, initial[path])) {
-        if (!empty(value) && !same(getFields()[path]?.value, value)) kept.push(labelOf(path))
+        if (!empty(value) && (isArray || !same(getFields()[path]?.value, value))) {
+          kept.push(labelOf(path))
+        }
         continue
       }
       if (empty(value) && !filled.current.has(path)) continue

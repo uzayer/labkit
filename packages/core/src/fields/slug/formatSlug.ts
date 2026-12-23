@@ -45,20 +45,31 @@ async function freeSlug(
   ownId: number | string | undefined,
   req: PayloadRequest,
 ): Promise<string> {
-  for (let n = 1; ; n++) {
-    const candidate = n === 1 ? slug : `${slug}-${n}`
-    const { totalDocs } = await req.payload.count({
-      collection: collection as CollectionSlug,
-      overrideAccess: true,
-      req,
-      where: {
-        and: [
-          { slug: { equals: candidate } },
-          ...(ownId === undefined ? [] : [{ id: { not_equals: ownId } }]),
-        ],
-      },
-    })
-    if (totalDocs === 0) return candidate
+  const { docs } = await req.payload.find({
+    collection: collection as CollectionSlug,
+    depth: 0,
+    overrideAccess: true,
+    pagination: false,
+    req,
+    select: { slug: true },
+    where: {
+      and: [
+        {
+          or: [{ slug: { equals: slug } }, { slug: { like: `${slug}-%` } }],
+        },
+        ...(ownId === undefined ? [] : [{ id: { not_equals: ownId } }]),
+      ],
+    },
+  })
+  const taken = new Set(
+    docs
+      .map((doc) => (doc as { slug?: unknown }).slug)
+      .filter((value): value is string => typeof value === 'string'),
+  )
+  if (!taken.has(slug)) return slug
+  for (let n = 2; ; n++) {
+    const candidate = `${slug}-${n}`
+    if (!taken.has(candidate)) return candidate
   }
 }
 

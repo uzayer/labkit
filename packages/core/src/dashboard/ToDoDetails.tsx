@@ -154,7 +154,9 @@ export function ToDoDetails({ papers, people }: { papers: Detail[]; people: Deta
               <img alt="" loading="lazy" src={person.photo} />
             ) : (
               person.label
+                .trim()
                 .split(/\s+/)
+                .filter(Boolean)
                 .map((word) => word[0])
                 .filter((_, i, all) => i === 0 || i === all.length - 1)
             )

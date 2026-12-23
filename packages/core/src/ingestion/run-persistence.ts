@@ -109,52 +109,62 @@ export async function finalizeRun(
     context: { disableRevalidate: true },
   })
 
-  for (const entry of isDryRun ? [] : unmatched) {
-    await payload.create({
-      collection: 'review-items',
-      data: {
-        kind: inferReviewKind(entry),
-        status: 'open',
-        run: runId,
-        value: entry.value,
-        sourceContext: entry.sourceContext,
-        data: entry.data ?? null,
-      },
-      overrideAccess: true,
-      context: { disableRevalidate: true },
-    })
-  }
+  const pendingCreates: Array<() => Promise<unknown>> = isDryRun
+    ? []
+    : [
+        ...unmatched.map(
+          (entry) => () =>
+            payload.create({
+              collection: 'review-items',
+              data: {
+                kind: inferReviewKind(entry),
+                status: 'open',
+                run: runId,
+                value: entry.value,
+                sourceContext: entry.sourceContext,
+                data: entry.data ?? null,
+              },
+              overrideAccess: true,
+              context: { disableRevalidate: true },
+            }),
+        ),
+        ...suggestions.map(
+          (entry) => () =>
+            payload.create({
+              collection: 'review-items',
+              data: {
+                // A conflict reason means an ORCID or DBLP pid matched a Team Member
+                // whose name conflicts with the printed author's (people.ts). With no
+                // reason, or `name-variant`, it is a merge suggestion on names alone.
+                kind:
+                  entry.reason && entry.reason !== 'name-variant'
+                    ? 'identifier-name-conflict'
+                    : 'person-merge-suggestion',
+                status: 'open',
+                run: runId,
+                value: entry.value,
+                sourceContext: entry.sourceContext,
+                // Structured ids so the review queue can merge without parsing them
+                // out of the display strings. Older persisted summaries (and dry-run
+                // placeholders) may lack them — nullable by design.
+                data: {
+                  suggestedMatch: entry.suggestedMatch,
+                  newTeamId: entry.newTeamId ?? null,
+                  existingTeamId: entry.existingTeamId ?? null,
+                  score: entry.score ?? null,
+                  reason: entry.reason ?? 'name-similarity',
+                  identifier: entry.identifier ?? null,
+                },
+              },
+              overrideAccess: true,
+              context: { disableRevalidate: true },
+            }),
+        ),
+      ]
 
-  for (const entry of isDryRun ? [] : suggestions) {
-    await payload.create({
-      collection: 'review-items',
-      data: {
-        // A conflict reason means an ORCID or DBLP pid matched a Team Member
-        // whose name conflicts with the printed author's (people.ts). With no
-        // reason, or `name-variant`, it is a merge suggestion on names alone.
-        kind:
-          entry.reason && entry.reason !== 'name-variant'
-            ? 'identifier-name-conflict'
-            : 'person-merge-suggestion',
-        status: 'open',
-        run: runId,
-        value: entry.value,
-        sourceContext: entry.sourceContext,
-        // Structured ids so the review queue can merge without parsing them
-        // out of the display strings. Older persisted summaries (and dry-run
-        // placeholders) may lack them — nullable by design.
-        data: {
-          suggestedMatch: entry.suggestedMatch,
-          newTeamId: entry.newTeamId ?? null,
-          existingTeamId: entry.existingTeamId ?? null,
-          score: entry.score ?? null,
-          reason: entry.reason ?? 'name-similarity',
-          identifier: entry.identifier ?? null,
-        },
-      },
-      overrideAccess: true,
-      context: { disableRevalidate: true },
-    })
+  const BATCH_SIZE = 8
+  for (let i = 0; i < pendingCreates.length; i += BATCH_SIZE) {
+    await Promise.all(pendingCreates.slice(i, i + BATCH_SIZE).map((create) => create()))
   }
 
   await payload.update({

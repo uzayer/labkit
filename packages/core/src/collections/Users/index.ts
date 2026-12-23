@@ -41,12 +41,27 @@ function getOldestUser<T extends { createdAt?: string | null; id: number | strin
   })[0]
 }
 
+function rolesIncludeAdmin(roles: unknown[] | null | undefined, adminRoleId?: string | number) {
+  if (!Array.isArray(roles)) return false
+  return roles.some((role) => {
+    if (typeof role === 'string' || typeof role === 'number') {
+      return role === 'admin' || (adminRoleId !== undefined && role === adminRoleId)
+    }
+    if (role && typeof role === 'object') {
+      const r = role as { id?: string | number; slug?: string }
+      return r.slug === 'admin' || (adminRoleId !== undefined && r.id === adminRoleId)
+    }
+    return false
+  })
+}
+
 async function listUsersForAdminChecks(req: any) {
   const { docs } = await req.payload.find({
     collection: 'users',
     depth: 1,
-    limit: 1000,
+    pagination: false,
     overrideAccess: true,
+    select: { roles: true },
   })
 
   return docs
@@ -122,19 +137,22 @@ const Users: CollectionConfig = {
           return data
         }
 
-        if (!hasAdminRole(originalDoc)) {
+        const adminRole = await findRole(req.payload, 'admin')
+        const adminRoleId = adminRole?.id
+
+        if (!rolesIncludeAdmin(originalDoc.roles, adminRoleId)) {
           return data
         }
 
         const nextRoles = Array.isArray(data.roles) ? data.roles : originalDoc.roles
 
-        if (hasAdminRole({ roles: nextRoles as unknown[] })) {
+        if (rolesIncludeAdmin(nextRoles as unknown[], adminRoleId)) {
           return data
         }
 
         const users = await listUsersForAdminChecks(req)
         const hasOtherAdmin = users.some(
-          (user: any) => user.id !== originalDoc.id && hasAdminRole(user),
+          (user: any) => user.id !== originalDoc.id && rolesIncludeAdmin(user.roles, adminRoleId),
         )
 
         if (!hasOtherAdmin) {

@@ -46,8 +46,9 @@ function asArray<T>(value: T | T[] | undefined): T[] {
 }
 
 const DBLP_FAILURES_BEFORE_DISABLE = 3
+const DBLP_COOLDOWN_MS = 5 * 60_000
 let consecutiveDblpFailures = 0
-let dblpDisabled = false
+let dblpDisabledUntil = 0
 
 /**
  * Looks a paper up on DBLP by title, then identifies the record by DOI when
@@ -63,7 +64,7 @@ export async function fetchDblpRecordByTitle(
   year: number,
   doi?: string,
 ): Promise<DblpMatch | null> {
-  if (dblpDisabled) return null
+  if (Date.now() < dblpDisabledUntil) return null
 
   const url = `https://dblp.org/search/publ/api?q=${encodeURIComponent(title)}&format=json&h=5`
   // DBLP is optional enrichment (author pids only) and the slowest, least
@@ -78,17 +79,20 @@ export async function fetchDblpRecordByTitle(
   )
   if (json === null) {
     consecutiveDblpFailures++
-    // `!dblpDisabled`: prefetch runs lookups concurrently, so requests already
-    // in flight when the breaker trips would otherwise each log it again.
-    if (!dblpDisabled && consecutiveDblpFailures >= DBLP_FAILURES_BEFORE_DISABLE) {
-      dblpDisabled = true
+    // Guard against concurrent in-flight lookups each logging when the breaker trips.
+    if (
+      Date.now() >= dblpDisabledUntil &&
+      consecutiveDblpFailures >= DBLP_FAILURES_BEFORE_DISABLE
+    ) {
+      dblpDisabledUntil = Date.now() + DBLP_COOLDOWN_MS
       console.warn(
-        `[dblp] ${consecutiveDblpFailures} consecutive failures — skipping DBLP for the rest of this run`,
+        `[dblp] ${consecutiveDblpFailures} consecutive failures — pausing DBLP for ${DBLP_COOLDOWN_MS / 60_000} minutes`,
       )
     }
     return null
   }
   consecutiveDblpFailures = 0
+  dblpDisabledUntil = 0
 
   const hits = asArray(
     (json as { result?: { hits?: { hit?: DblpHit | DblpHit[] } } })?.result?.hits?.hit,

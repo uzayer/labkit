@@ -15,7 +15,7 @@ const conditions = (where: unknown): string[] =>
   Object.entries((where ?? {}) as Record<string, unknown>)
     .flatMap(([key, value]) =>
       key === 'and' || key === 'or'
-        ? Object.values(value as Where[]).flatMap(conditions)
+        ? Object.values((value ?? []) as Where[]).flatMap(conditions)
         : Object.entries((value ?? {}) as object).map(([op, v]) => `${key} ${op} ${v}`),
     )
     .sort()
@@ -44,7 +44,7 @@ export function ListTabsClient({ tabs }: { tabs: CountedTab[] }) {
 
   if (tabs.length < 2) return null
   return (
-    <div className="labkit-list-tabs">
+    <div className="labkit-list-tabs" role="group" aria-label="Filter records">
       {tabs.map(({ count, label, where }) => {
         const active = same({ and: where }, query.where)
         return (

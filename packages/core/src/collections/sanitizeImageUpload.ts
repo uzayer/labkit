@@ -51,11 +51,22 @@ export const sanitizeImageUpload: CollectionBeforeOperationHook = async ({
   const edits = req.query?.uploadEdits as
     | { widthInPixels?: number | string; heightInPixels?: number | string }
     | undefined
-  const uprightWidth = metadata.autoOrient.width
-  if (edits?.widthInPixels && edits.heightInPixels && info.width < uprightWidth) {
+  const uprightWidth = metadata.autoOrient?.width ?? metadata.width
+  const widthInPixels = Number(edits?.widthInPixels)
+  const heightInPixels = Number(edits?.heightInPixels)
+  if (
+    edits &&
+    Number.isFinite(widthInPixels) &&
+    widthInPixels > 0 &&
+    Number.isFinite(heightInPixels) &&
+    heightInPixels > 0 &&
+    typeof uprightWidth === 'number' &&
+    uprightWidth > 0 &&
+    info.width < uprightWidth
+  ) {
     const scale = info.width / uprightWidth
-    edits.widthInPixels = Math.floor(Number(edits.widthInPixels) * scale)
-    edits.heightInPixels = Math.floor(Number(edits.heightInPixels) * scale)
+    edits.widthInPixels = Math.floor(widthInPixels * scale)
+    edits.heightInPixels = Math.floor(heightInPixels * scale)
   }
 
   if (file.tempFilePath) await writeFile(file.tempFilePath, data)
