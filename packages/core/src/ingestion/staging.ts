@@ -2,6 +2,7 @@ import { parse, type Creator } from '@retorquere/bibtex-parser'
 
 import { extractDois } from './doi'
 import { segmentCitations } from './llm'
+import { normalizeDoi } from './normalize'
 import { fetchOrcidWorks } from './orcid'
 
 export interface StagedCandidate {
@@ -95,8 +96,14 @@ export async function stageBibtexCandidates(bibtexText: string): Promise<StagedC
   // proper nouns ("bangladesh") that no other source will restore.
   const bib = parse(bibtexText, { sentenceCase: false })
 
+  const seenKeys = new Map<string, number>()
   const candidates = bib.entries.map((entry) => {
-    const doi = typeof entry.fields.doi === 'string' ? entry.fields.doi : undefined
+    const rawDoi = typeof entry.fields.doi === 'string' ? entry.fields.doi.trim() : undefined
+    const doi = rawDoi ? normalizeDoi(rawDoi) : undefined
+    const baseKey = `bibtex:${entry.key}`
+    const seen = seenKeys.get(baseKey) ?? 0
+    seenKeys.set(baseKey, seen + 1)
+    const key = seen === 0 ? baseKey : `${baseKey}:${seen + 1}`
     const title = typeof entry.fields.title === 'string' ? entry.fields.title : undefined
     const yearRaw = typeof entry.fields.year === 'string' ? parseInt(entry.fields.year, 10) : NaN
     const year = Number.isFinite(yearRaw) ? yearRaw : undefined
@@ -114,7 +121,7 @@ export async function stageBibtexCandidates(bibtexText: string): Promise<StagedC
 
     if (doi) {
       return {
-        key: `bibtex:${entry.key}`,
+        key,
         title: title ?? entry.key,
         year,
         doi,
@@ -125,7 +132,7 @@ export async function stageBibtexCandidates(bibtexText: string): Promise<StagedC
     }
 
     return {
-      key: `bibtex:${entry.key}`,
+      key,
       title: title ?? entry.key,
       year,
       note: 'no DOI found — bibtex entry has no doi field',

@@ -75,6 +75,15 @@ export class ImportReport {
     if (capture) this.captured.push({ collection, action, ...capture })
   }
 
+  addCount(collection: CollectionSlug, action: UpsertAction, count: number) {
+    if (count < 1) return
+    const key = collection
+    if (!this.counts[key]) {
+      this.counts[key] = { created: 0, updated: 0, 'skipped-dry-run': 0, 'skipped-existing': 0 }
+    }
+    this.counts[key][action] += count
+  }
+
   flagUnmatched(entry: UnmatchedRelation) {
     this.unmatched.push(entry)
   }

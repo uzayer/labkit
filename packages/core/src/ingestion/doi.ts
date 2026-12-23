@@ -11,8 +11,9 @@ export function extractDois(text: string): string[] {
 
   for (const match of matches) {
     const doi = trimTrailingPunctuation(match)
-    if (!doi || seen.has(doi)) continue
-    seen.add(doi)
+    const key = doi.toLowerCase()
+    if (!doi || seen.has(key)) continue
+    seen.add(key)
     dois.push(doi)
   }
 

@@ -2,6 +2,8 @@ import type { CollectionConfig } from 'payload'
 
 import { anyone } from '../../access/anyone'
 import { selectDatePrecision } from '../../hooks/selectDatePrecision'
+import { CACHE_TAGS } from '../../utilities/cacheTags'
+import { expireTag } from '../../utilities/expireTag'
 import { keepHistory } from '../history'
 import { listTabs } from '../../admin/tabs'
 import { dateTextField, exactnessField } from '../../fields/dateText'
@@ -221,6 +223,14 @@ const Grants: CollectionConfig = {
     beforeOperation: [selectDatePrecision],
     beforeChange: [populateLabel('funder', 'funderLabel', 'organizations')],
     afterChange: [revalidateGrant],
+    afterDelete: [
+      ({ doc, req: { context } }) => {
+        if (context.disableRevalidate) return doc
+        expireTag(CACHE_TAGS.grants)
+        if (doc?.slug) expireTag(CACHE_TAGS.grant(doc.slug))
+        return doc
+      },
+    ],
   },
   versions: keepHistory,
   authorship: false,

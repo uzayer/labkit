@@ -267,9 +267,7 @@ function restoreReport(report: ImportReport, summary: ImportRun['reportSummary']
       for (const [action, count] of Object.entries(actions)) {
         if (!isUpsertAction(action) || typeof count !== 'number' || count < 1) continue
 
-        for (let index = 0; index < count; index++) {
-          report.record(collection as CollectionSlug, action)
-        }
+        report.addCount(collection as CollectionSlug, action, count)
       }
     }
   }
@@ -632,18 +630,32 @@ export const importHydrateTask: TaskConfig<ImportHydrateTaskIO> = {
 
     try {
       for (const candidate of nextBatch) {
-        const result = await processCandidate(req.payload, run, report, indexes, candidate)
+        try {
+          const result = await processCandidate(req.payload, run, report, indexes, candidate)
+          candidate.status = result ? resultStatus(result) : 'flagged'
+        } catch (candidateError) {
+          candidate.status = 'failed'
+          report.flagUnmatched({
+            collection: 'publications',
+            field: 'doi',
+            sourceContext: candidate.title,
+            value:
+              candidateError instanceof Error ? candidateError.message : String(candidateError),
+          })
+        }
 
-        candidate.status = result ? resultStatus(result) : 'flagged'
-
-        // Per-item checkpoint: the run doc is the resume point, so candidate
-        // statuses, progress, and the report must be durable after every
-        // item — a worker that dies mid-batch loses at most the item it was
-        // on, and a resumed run never replays already-written publications.
-        // Also refreshes the lease heartbeat.
-        await req.payload.update({
+        // Per-item checkpoint fenced by lockToken and non-cancelled status:
+        // stops immediately if another worker stole the lease or an operator
+        // cancelled the run mid-batch.
+        const checkpoint = await req.payload.db.updateOne({
           collection: 'import-runs',
-          id: input.runId,
+          where: {
+            and: [
+              { id: { equals: input.runId } },
+              { 'lock.token': { equals: lockToken } },
+              { status: { not_equals: 'cancelled' } },
+            ],
+          },
           data: {
             status: 'running',
             startedAt,
@@ -652,13 +664,25 @@ export const importHydrateTask: TaskConfig<ImportHydrateTaskIO> = {
             reportSummary: report.toJSON() as ReportSummary,
             lock: { token: lockToken, heartbeatAt: new Date().toISOString() },
           },
-          overrideAccess: true,
-          context: { disableRevalidate: true },
         })
+        if (!checkpoint) {
+          return { output: {} }
+        }
       }
     } catch (error) {
       await finalizeRun(req.payload, input.runId, report, 'failed', String(error))
       throw error
+    }
+
+    const latest = await req.payload.findByID({
+      collection: 'import-runs',
+      id: input.runId,
+      depth: 0,
+      overrideAccess: true,
+      select: { status: true, lock: true },
+    })
+    if (latest.status === 'cancelled' || latest.lock?.token !== lockToken) {
+      return { output: {} }
     }
 
     const hasPendingCandidates = candidates.some(

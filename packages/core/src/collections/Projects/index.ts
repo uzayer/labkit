@@ -14,7 +14,9 @@ import {
 } from '@payloadcms/richtext-lexical'
 
 import { authenticatedOrPublished } from '../../access/authenticatedOrPublished'
+import { CACHE_TAGS } from '../../utilities/cacheTags'
 import { hasPermission } from '../../utilities/checkPermission'
+import { expireTag } from '../../utilities/expireTag'
 import { revalidateProject } from './hooks/revalidateProject'
 
 import {
@@ -283,6 +285,14 @@ export const createProjects = ({
   ],
   hooks: {
     afterChange: [revalidateProject],
+    afterDelete: [
+      ({ doc, req: { context } }) => {
+        if (context.disableRevalidate) return doc
+        expireTag(CACHE_TAGS.projects)
+        if (doc?.slug) expireTag(CACHE_TAGS.project(doc.slug))
+        return doc
+      },
+    ],
   },
   versions: {
     // Drafts without autosave: autosave wrote an empty draft the moment "Create" was
