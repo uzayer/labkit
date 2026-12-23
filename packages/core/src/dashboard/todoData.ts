@@ -84,6 +84,7 @@ export async function getToDo(
           collection: 'news',
           depth: 1,
           limit: 1,
+          pagination: true,
           select: { date: true, photo: true, title: true },
           sort: '-date',
         })

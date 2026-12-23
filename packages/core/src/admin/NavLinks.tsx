@@ -43,5 +43,12 @@ async function ToDoCount({ payload, permissions, user }: Props) {
   if (!user) return null
   const req = await createPayloadRequest({ payload, user })
   const { length } = await getAttentionItems(req, permissions)
-  return length > 0 && <small>{length}</small>
+  return (
+    length > 0 && (
+      <small>
+        {length}
+        <span className="sr-only"> {length === 1 ? 'item' : 'items'} to do</span>
+      </small>
+    )
+  )
 }

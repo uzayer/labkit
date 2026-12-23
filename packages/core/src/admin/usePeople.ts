@@ -26,7 +26,9 @@ async function flush(api: string) {
   const found = new Map<string, KnownPerson>()
   try {
     const response = await fetch(`${api}/team?${query}`, { credentials: 'include' })
-    const { docs } = (await response.json()) as { docs: Person[] }
+    if (!response.ok) return
+    const payload = (await response.json()) as { docs?: Person[] }
+    const docs = Array.isArray(payload.docs) ? payload.docs : []
     for (const { id, name, photo } of docs) {
       const media = photo && typeof photo === 'object' ? photo : undefined
       if (name) found.set(id, { name, face: media?.thumbnailURL ?? media?.url ?? undefined })

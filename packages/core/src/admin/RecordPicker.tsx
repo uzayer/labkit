@@ -52,36 +52,41 @@ export function RecordPicker({
     .join(',')
 
   useEffect(() => {
-    if (!open) return
+    if (!open || !slugs) return
     let current = true
     void Promise.all(
-      slugs.split(',').map(async (collection) => {
-        const { data, error } = await find<Found>(
-          collection,
-          {
-            limit: '20',
-            'select[title]': 'true',
-            'select[year]': 'true',
-            'select[status]': 'true',
-            ...(search && { 'where[title][like]': search }),
-          },
-          'The list could not be loaded. Try again.',
-        )
-        const { plural } = getEntityConfig({ collectionSlug: collection as CollectionSlug }).labels
-        return {
-          error,
-          label: String(plural),
-          options: (data?.docs ?? []).map(({ id, status, title, year }) => {
-            const about = [year, status === 'preprint' && 'preprint'].filter(Boolean).join(', ')
-            return {
-              collection,
-              id,
-              label: about ? `${title} (${about})` : title,
-              value: `${collection}:${id}`,
-            }
-          }),
-        }
-      }),
+      slugs
+        .split(',')
+        .filter(Boolean)
+        .map(async (collection) => {
+          const { data, error } = await find<Found>(
+            collection,
+            {
+              limit: '20',
+              'select[title]': 'true',
+              'select[year]': 'true',
+              'select[status]': 'true',
+              ...(search && { 'where[title][like]': search }),
+            },
+            'The list could not be loaded. Try again.',
+          )
+          const { plural } = getEntityConfig({
+            collectionSlug: collection as CollectionSlug,
+          }).labels
+          return {
+            error,
+            label: String(plural),
+            options: (data?.docs ?? []).map(({ id, status, title, year }) => {
+              const about = [year, status === 'preprint' && 'preprint'].filter(Boolean).join(', ')
+              return {
+                collection,
+                id,
+                label: about ? `${title} (${about})` : title,
+                value: `${collection}:${id}`,
+              }
+            }),
+          }
+        }),
     ).then((groups) => {
       if (!current) return
       setFound({
@@ -102,10 +107,14 @@ export function RecordPicker({
       aria-label={label}
       // The server has already searched.
       filterOption={() => true}
-      isLoading={open && searching}
+      isLoading={open && Boolean(slugs) && searching}
       isMulti={isMulti}
       noOptionsMessage={() =>
-        searching ? 'Searching…' : (found?.error ?? 'Nothing here has that title.')
+        !slugs
+          ? 'Nothing to search.'
+          : searching
+            ? 'Searching…'
+            : (found?.error ?? 'Nothing here has that title.')
       }
       onChange={(picked) => onChange([picked].flat().filter(Boolean) as typeof value)}
       onInputChange={setTyped}

@@ -13,27 +13,48 @@ const isLargePhoto = (file: File) =>
 const encode = (canvas: HTMLCanvasElement, type: string) =>
   new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.9))
 
+const acceptsType = (accept: string, type: string) => {
+  if (!accept.trim()) return true
+  const tokens = accept
+    .split(',')
+    .map((token) => token.trim().toLowerCase())
+    .filter(Boolean)
+  if (!tokens.length) return true
+  const [group] = type.split('/')
+  return tokens.some((token) => token === type || token === `${group}/*`)
+}
+
 /** The photo at the size the server would store anyway, or the same file if that can't be done. */
-const shrink = async (file: File): Promise<File> => {
+const shrink = async (file: File, accept = ''): Promise<File> => {
   if (!isLargePhoto(file)) return file
   try {
     const bitmap = await createImageBitmap(file)
-    const scale = Math.min(1, MAX_IMAGE_DIMENSION / Math.max(bitmap.width, bitmap.height))
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.round(bitmap.width * scale)
-    canvas.height = Math.round(bitmap.height * scale)
-    const context = canvas.getContext('2d')
-    if (!context) return file
-    context.imageSmoothingQuality = 'high'
-    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-    bitmap.close()
+    let canvas: HTMLCanvasElement
+    try {
+      const scale = Math.min(1, MAX_IMAGE_DIMENSION / Math.max(bitmap.width, bitmap.height))
+      canvas = document.createElement('canvas')
+      canvas.width = Math.round(bitmap.width * scale)
+      canvas.height = Math.round(bitmap.height * scale)
+      const context = canvas.getContext('2d')
+      if (!context) return file
+      context.imageSmoothingQuality = 'high'
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    } finally {
+      bitmap.close()
+    }
 
-    let blob = await encode(canvas, 'image/webp')
+    const preferWebp = acceptsType(accept, 'image/webp')
+    const preferJpeg = acceptsType(accept, 'image/jpeg')
+    let blob = await encode(canvas, preferWebp ? 'image/webp' : file.type)
     // Safari can't write WebP and hands back a PNG, which keeps transparency but is big for a photo.
-    if (blob?.type === 'image/png' && (file.type === 'image/jpeg' || blob.size > MAX_BYTES)) {
+    if (
+      preferJpeg &&
+      blob?.type === 'image/png' &&
+      (file.type === 'image/jpeg' || blob.size > MAX_BYTES)
+    ) {
       blob = await encode(canvas, 'image/jpeg')
     }
-    if (!blob || blob.size >= file.size) return file
+    if (!blob || !acceptsType(accept, blob.type) || blob.size >= file.size) return file
     const name = `${file.name.replace(/\.[^.]*$/, '')}.${blob.type.split('/')[1]}`
     return new File([blob], name, { type: blob.type, lastModified: file.lastModified })
   } catch {
@@ -52,6 +73,7 @@ const shrink = async (file: File): Promise<File> => {
 export function ShrinkLargePhotos({ children }: { children?: React.ReactNode }) {
   useEffect(() => {
     const resent = new WeakSet<Event>()
+    const latestRun = new WeakMap<EventTarget, number>()
 
     const onFiles = (event: Event) => {
       if (resent.has(event)) return
@@ -63,13 +85,19 @@ export function ShrinkLargePhotos({ children }: { children?: React.ReactNode }) 
       if (!target || !files.some(isLargePhoto)) return
       event.preventDefault()
       event.stopImmediatePropagation()
+      const runId = (latestRun.get(target) ?? 0) + 1
+      latestRun.set(target, runId)
 
       void (async () => {
         const notice = toast.loading('Making large photos smaller…')
         const transfer = new DataTransfer()
-        // One at a time: a decoded phone photo takes tens of megabytes of memory.
-        for (const file of files) transfer.items.add(await shrink(file))
-        toast.dismiss(notice)
+        try {
+          // One at a time: a decoded phone photo takes tens of megabytes of memory.
+          for (const file of files) transfer.items.add(await shrink(file, input?.accept ?? ''))
+        } finally {
+          toast.dismiss(notice)
+        }
+        if (latestRun.get(target) !== runId) return
 
         if (input) input.files = transfer.files
         const again = input

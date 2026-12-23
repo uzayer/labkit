@@ -25,11 +25,12 @@ const UNITS = [
   ['minute', 60],
 ] as const
 
+const RELATIVE_TIME_FORMAT = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
+
 function ago(date: string): string {
   const seconds = (Date.now() - new Date(date).getTime()) / 1000
-  const format = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
   for (const [unit, size] of UNITS) {
-    if (seconds >= size) return format.format(-Math.floor(seconds / size), unit)
+    if (seconds >= size) return RELATIVE_TIME_FORMAT.format(-Math.floor(seconds / size), unit)
   }
   return 'just now'
 }
@@ -60,6 +61,10 @@ export async function RecentChanges({ req }: WidgetServerProps) {
           limit: READ,
           overrideAccess: false,
           req,
+          select:
+            slug === 'team'
+              ? { createdAt: true, name: true, updatedAt: true }
+              : { createdAt: true, title: true, updatedAt: true },
           sort: '-updatedAt',
           where: { and: conditions },
         })

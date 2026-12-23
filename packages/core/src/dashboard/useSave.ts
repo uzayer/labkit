@@ -11,12 +11,16 @@ export function useSave() {
 
   return async (method: 'DELETE' | 'PATCH' | 'POST', path: string, body?: FormData | object) => {
     const isForm = body instanceof FormData
-    const response = await fetch(`${config.serverURL}${config.routes.api}${path}?depth=0`, {
-      method,
-      body: isForm || !body ? body : JSON.stringify(body),
-      credentials: 'include',
-      headers: isForm ? undefined : { 'Content-Type': 'application/json' },
-    }).catch(() => null)
+    const separator = path.includes('?') ? '&' : '?'
+    const response = await fetch(
+      `${config.serverURL}${config.routes.api}${path}${separator}depth=0`,
+      {
+        method,
+        body: isForm || !body ? body : JSON.stringify(body),
+        credentials: 'include',
+        headers: isForm ? undefined : { 'Content-Type': 'application/json' },
+      },
+    ).catch(() => null)
     const result = (await response?.json().catch(() => null)) as
       | (ErrorBody & { doc?: { id: string } })
       | null

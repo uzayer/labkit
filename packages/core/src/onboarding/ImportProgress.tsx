@@ -138,9 +138,10 @@ export function ImportProgress({
   const running = current.status === 'running'
   useEffect(() => {
     if (!running || !runId) return
-    // Per-effect flag, not a shared ref: a remount (StrictMode, fast refresh)
-    // cancels this loop and starts its own.
+    // Per-effect flag + AbortController: a remount or stop cancels both the loop
+    // and any in-flight tick request cleanly.
     let cancelled = false
+    const controller = new AbortController()
     void (async () => {
       let lastProcessed = -1
       let lastChange = Date.now()
@@ -149,6 +150,7 @@ export function ImportProgress({
           const next = await request<RunState>(api(`${endpoints}/tick`), {
             method: 'POST',
             body: JSON.stringify({ runId }),
+            signal: controller.signal,
           })
           if (cancelled) break
           onRun(next)
@@ -159,8 +161,10 @@ export function ImportProgress({
             lastChange = Date.now()
           }
         } catch {
+          if (cancelled) break
           // A timed-out or dropped request: the run checkpoints per Candidate, so just retry.
         }
+        if (cancelled) break
         // A batch that died is picked up by its watchdog job about five minutes
         // later, so only call it stalled after longer than a normal batch takes.
         setStalled(Date.now() - lastChange > 2 * 60_000)
@@ -169,13 +173,14 @@ export function ImportProgress({
     })()
     return () => {
       cancelled = true
+      controller.abort()
     }
   }, [api, endpoints, onRun, runId, running])
 
   const progress = current.progress
   const total = progress?.total ?? 0
   const processed = progress?.processed ?? 0
-  const reviewHref = `${adminRoute}/collections/review-items?where[and][0][run][equals]=${current.id}&where[and][1][status][equals]=open`
+  const reviewHref = `${adminRoute}/collections/review-items?where[and][0][run][equals]=${encodeURIComponent(current.id)}&where[and][1][status][equals]=open`
 
   return (
     <>
