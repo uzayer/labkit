@@ -1,4 +1,5 @@
 import { sharpTransformer } from '@payloadcms/transformer-sharp'
+import { timingSafeEqual } from 'node:crypto'
 import type { CollectionConfig, Config, JobsConfig, Plugin } from 'payload'
 import sharp from 'sharp'
 
@@ -61,7 +62,13 @@ const jobsAccess: JobsConfig['access'] = {
     if (process.env.CRON_SECRET) {
       try {
         const cronSecret = assertStrongCronSecret()
-        if (authHeader === `Bearer ${cronSecret}`) return true
+        if (authHeader) {
+          const expected = Buffer.from(`Bearer ${cronSecret}`)
+          const actual = Buffer.from(authHeader)
+          if (expected.length === actual.length && timingSafeEqual(expected, actual)) {
+            return true
+          }
+        }
       } catch {
         // falls through to admin check below
       }

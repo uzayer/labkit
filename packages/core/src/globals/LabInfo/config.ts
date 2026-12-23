@@ -20,6 +20,7 @@ export const LabInfo: GlobalConfig = {
   access: {
     read: () => true,
     readVersions: hasPermission('canManageContent'),
+    update: hasPermission('canManageContent'),
   },
   fields: [
     {
