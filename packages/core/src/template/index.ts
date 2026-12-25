@@ -13,9 +13,9 @@ import { searchPlugin } from '@payloadcms/plugin-search'
 import { seoPlugin } from '@payloadcms/plugin-seo'
 import type { GenerateTitle, GenerateURL } from '@payloadcms/plugin-seo/types'
 import { FixedToolbarFeature, HeadingFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
-import type { Config } from 'payload'
+import { APIError, type Config } from 'payload'
 
-import { hasPermission, isAdminHidden } from '../access'
+import { anyone, hasPermission, isAdmin, isAdminHidden } from '../access'
 import type { Page, Post } from '../types'
 import { generateDocumentPath } from '../utilities/generateDocumentPath'
 import { serverUrl } from '../utilities/serverUrl'
@@ -120,6 +120,12 @@ export const applyTemplatePlugins = async (config: Config): Promise<Config> => {
           group: false,
           hidden: isAdminHidden,
         },
+        access: {
+          create: isAdmin,
+          read: anyone,
+          update: isAdmin,
+          delete: isAdmin,
+        },
         authorship: false,
         versions: false,
         fields: ({ defaultFields }) => {
@@ -145,6 +151,29 @@ export const applyTemplatePlugins = async (config: Config): Promise<Config> => {
       formSubmissionOverrides: {
         authorship: false,
         versions: false,
+        access: {
+          create: anyone,
+          read: isAdmin,
+          update: () => false,
+          delete: isAdmin,
+        },
+        hooks: {
+          beforeValidate: [
+            ({ data, operation }) => {
+              if (operation !== 'create' || !Array.isArray(data?.submissionData)) return data
+              const filledHoneypot = data.submissionData.some(
+                (field: { field?: unknown; value?: unknown }) =>
+                  field?.field === 'website' &&
+                  typeof field.value === 'string' &&
+                  field.value.trim() !== '',
+              )
+              if (filledHoneypot) {
+                throw new APIError('Your submission could not be accepted.', 400, undefined, true)
+              }
+              return data
+            },
+          ],
+        },
         admin: {
           group: 'Admin',
           hidden: isAdminHidden,
@@ -162,6 +191,12 @@ export const applyTemplatePlugins = async (config: Config): Promise<Config> => {
         admin: {
           group: false,
           hidden: isAdminHidden,
+        },
+        access: {
+          create: () => false,
+          read: anyone,
+          update: isAdmin,
+          delete: isAdmin,
         },
         fields: ({ defaultFields }) => {
           return [...defaultFields, ...searchFields]

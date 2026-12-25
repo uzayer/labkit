@@ -5,6 +5,11 @@ import sharp from 'sharp'
 import { checkPermission } from '../utilities/checkPermission'
 import { MAX_IMAGE_DIMENSION } from './imageLimits'
 
+const MAX_INPUT_PIXELS = 50_000_000
+const MAX_ANIMATED_PAGES = 100
+/** Only raster formats permitted by Media.ts; other formats fall through to Payload's mimeTypes check. */
+const SANITIZED_FORMATS = new Set(['jpeg', 'png', 'webp', 'gif'])
+
 /**
  * Replaces an uploaded image with an upright WebP of at most 2560px and no metadata,
  * before Payload sees it.
@@ -27,10 +32,20 @@ export const sanitizeImageUpload: CollectionBeforeOperationHook = async ({
   // Access control runs after this hook. Don't decode images for a request it will refuse.
   if (!overrideAccess && !checkPermission('canManageContent', req.user)) return args
 
-  const image = sharp(file.tempFilePath || file.data, { animated: true })
+  const image = sharp(file.tempFilePath || file.data, {
+    animated: true,
+    limitInputPixels: MAX_INPUT_PIXELS,
+  })
   const metadata = await image.metadata().catch(() => null)
-  // Not an image sharp can read: Payload's own type check accepts or refuses it.
-  if (!metadata || metadata.format === 'svg' || metadata.format === 'pdf') return args
+  // Leave non-raster or disallowed formats untouched so Payload's mimeTypes check accepts or rejects them.
+  if (!metadata || !metadata.format || !SANITIZED_FORMATS.has(metadata.format)) return args
+
+  const pages = metadata.pages ?? 1
+  const frameHeight = metadata.pageHeight ?? metadata.height ?? 0
+  const totalPixels = (metadata.width ?? 0) * frameHeight * pages
+  if (pages > MAX_ANIMATED_PAGES || totalPixels > MAX_INPUT_PIXELS) {
+    throw new APIError('This image exceeds the maximum supported dimensions or frame count.', 400)
+  }
 
   const { data, info } = await image
     .rotate()

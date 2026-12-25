@@ -6,10 +6,13 @@ import type { CollectionAfterChangeHook } from 'payload'
  */
 export const describePhoto =
   (field: string, describe: (name: string) => string): CollectionAfterChangeHook =>
-  async ({ doc, req }) => {
+  async ({ doc, previousDoc, req }) => {
     const photo = doc[field]
     const id = photo && typeof photo === 'object' ? photo.id : photo
     if (!id || !doc.name) return doc
+    const prevPhoto = previousDoc?.[field]
+    const prevId = prevPhoto && typeof prevPhoto === 'object' ? prevPhoto.id : prevPhoto
+    if (prevId === id && previousDoc?.name === doc.name) return doc
     try {
       const media = await req.payload.findByID({
         collection: 'media',

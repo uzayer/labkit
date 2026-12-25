@@ -21,6 +21,7 @@ export const relatedField = ({
   type: 'join',
   collection,
   on,
+  maxDepth: 0,
   admin: {
     position: 'sidebar',
     allowCreate: false,

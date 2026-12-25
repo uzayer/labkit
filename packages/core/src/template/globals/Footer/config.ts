@@ -1,4 +1,4 @@
-import { isAdminHidden, authenticated } from '../../../access'
+import { isAdmin, isAdminHidden } from '../../../access'
 import type { GlobalConfig } from 'payload'
 
 import { link } from '../../fields/link'
@@ -12,7 +12,7 @@ export const Footer: GlobalConfig = {
   slug: 'footer',
   access: {
     read: () => true,
-    update: authenticated,
+    update: isAdmin,
   },
   admin: {
     group: false,

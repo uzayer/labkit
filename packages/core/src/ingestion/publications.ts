@@ -78,6 +78,7 @@ export async function loadPublicationIndexes(payload: Payload): Promise<Publicat
     payload.find({
       collection: 'team',
       depth: 0,
+      joins: false,
       pagination: false,
       overrideAccess: true,
       sort: '-createdAt',
@@ -86,6 +87,7 @@ export async function loadPublicationIndexes(payload: Payload): Promise<Publicat
     payload.find({
       collection: 'organizations',
       depth: 0,
+      joins: false,
       pagination: false,
       overrideAccess: true,
       select: { name: true, ror_id: true },
@@ -93,6 +95,7 @@ export async function loadPublicationIndexes(payload: Payload): Promise<Publicat
     payload.find({
       collection: 'venues',
       depth: 0,
+      joins: false,
       pagination: false,
       overrideAccess: true,
       select: { name: true, alternateNames: true, issn: true, openalex_id: true },
@@ -101,6 +104,7 @@ export async function loadPublicationIndexes(payload: Payload): Promise<Publicat
       collection: 'publications',
       pagination: false,
       depth: 0,
+      joins: false,
       overrideAccess: true,
       select: {
         doi: true,

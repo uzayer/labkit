@@ -3,6 +3,7 @@ import { authenticated } from '../../access/authenticated'
 import { isAdmin, isAdminFieldLevel } from '../../access/isAdmin'
 import { isAdminOrSelf } from '../../access/isAdminOrCreatedBy'
 import { checkRole } from '../../utilities/checkRole'
+import { serverUrl } from '../../utilities/serverUrl'
 import { readFeaturesForRequest } from '../../globals/Features/features'
 
 const SKIP_USER_ROLE_SYNC = 'skipUserRoleSync'
@@ -30,7 +31,7 @@ function getCreatedAtTimestamp(user: { createdAt?: string | null }) {
 }
 
 function getOldestUser<T extends { createdAt?: string | null; id: number | string }>(users: T[]) {
-  return [...users].sort((a, b) => {
+  return users.toSorted((a, b) => {
     const timestampDifference = getCreatedAtTimestamp(a) - getCreatedAtTimestamp(b)
 
     if (timestampDifference !== 0) {
@@ -75,6 +76,10 @@ const Users: CollectionConfig = {
     depth: 2,
     lockTime: 15 * 60 * 1000,
     maxLoginAttempts: 5,
+    cookies: {
+      sameSite: 'Lax',
+      secure: serverUrl.startsWith('https://'),
+    },
   },
   admin: {
     group: 'Admin',
@@ -271,6 +276,7 @@ const Users: CollectionConfig = {
       },
       index: true,
       access: {
+        read: isAdminFieldLevel,
         update: isAdminFieldLevel,
       },
     },

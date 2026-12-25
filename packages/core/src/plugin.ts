@@ -56,6 +56,8 @@ export interface LabkitPluginOptions {
 }
 
 const jobsAccess: JobsConfig['access'] = {
+  queue: ({ req }) => checkRole(['admin'], req.user),
+  cancel: ({ req }) => checkRole(['admin'], req.user),
   run: async ({ req }) => {
     const authHeader = req.headers.get('authorization')
 
@@ -98,8 +100,19 @@ const behindFeature = (collection: CollectionConfig, feature: FeatureName): Coll
 export const labkitPlugin =
   (options: LabkitPluginOptions = {}): Plugin =>
   async (config) => {
+    const hasCors =
+      config.cors !== undefined && (!Array.isArray(config.cors) || config.cors.length > 0)
     const withCore: Config = {
       ...config,
+      serverURL: config.serverURL || serverUrl,
+      cors: hasCors ? config.cors : [serverUrl],
+      csrf: config.csrf?.length ? config.csrf : [serverUrl],
+      // Neither LabKit nor Lab sites use GraphQL; disabling it skips schema build and removes an unused API surface.
+      graphQL: {
+        disable: true,
+        disablePlaygroundInProduction: true,
+        ...config.graphQL,
+      },
       // A Payload 4 feature LabKit doesn't use; disabling it avoids its collection.
       llmInstructions: false,
       // Payload 4 lowered the default to 1. Keep 3.x's 2 so queries that omit depth behave as before.
@@ -215,6 +228,10 @@ export const labkitPlugin =
       },
       upload: {
         ...config.upload,
+        limits: {
+          fileSize: 10 * 1024 * 1024,
+          ...config.upload?.limits,
+        },
         transformers: [
           ...(config.upload?.transformers ?? []),
           sharpTransformer({ sharp, collections: { media: mediaSharpConfig } }),

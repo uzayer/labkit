@@ -96,9 +96,15 @@ export class OrcidUnavailableError extends Error {
   }
 }
 
+const ORCID_ID_FORMAT = /^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/i
+
 export async function fetchOrcidWorks(orcidId: string): Promise<OrcidWork[]> {
+  const normalized = orcidId.trim().toUpperCase()
+  if (!ORCID_ID_FORMAT.test(normalized)) {
+    throw new OrcidUnavailableError(orcidId)
+  }
   const json = await fetchJsonWithRetry(
-    `https://pub.orcid.org/v3.0/${encodeURIComponent(orcidId)}/works`,
+    `https://pub.orcid.org/v3.0/${encodeURIComponent(normalized)}/works`,
     { headers: defaultHeaders({ Accept: 'application/json' }) },
     // A full works list for a long career is slow to build server-side. Not
     // cached: the list is what the Lab just edited on ORCID, and a week-old

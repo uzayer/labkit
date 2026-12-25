@@ -336,7 +336,7 @@ export function decideCrossrefSearch(
       candidate.support.length >= MIN_SUPPORT &&
       candidate.similarity >= ACCEPT_SIMILARITY,
   )
-  const ranked = [...selected].sort((a, b) => b.similarity - a.similarity || b.score - a.score)
+  const ranked = selected.toSorted((a, b) => b.similarity - a.similarity || b.score - a.score)
   const candidates = ranked.slice(0, REVIEW_CANDIDATES)
 
   // Exactly one passing record. Two (a journal that deposited an article

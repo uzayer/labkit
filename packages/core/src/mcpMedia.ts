@@ -1,8 +1,18 @@
 import { defineCollectionTool } from '@payloadcms/plugin-mcp'
 import type { CollectionSlug, GlobalSlug, PayloadRequest } from 'payload'
 
-/** Collections that never hold a Media link of their own (or hold sensitive auth/role data). */
-const NOT_CONTENT = ['search', 'import-runs', 'review-items', 'users', 'roles', 'team-roles']
+/** Collections that never hold a Media link of their own (or hold sensitive auth/form/role data). */
+const NOT_CONTENT = [
+  'search',
+  'import-runs',
+  'review-items',
+  'users',
+  'roles',
+  'team-roles',
+  'forms',
+  'form-submissions',
+  'redirects',
+]
 
 type MediaFile = { id: number | string; filename?: string | null }
 

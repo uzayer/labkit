@@ -22,8 +22,8 @@ function useRoles(): OptionObject[] | 'failed' | null {
         if (!current) return
         setRoles(
           data
-            ? [...data.docs]
-                .sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group))
+            ? data.docs
+                .toSorted((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group))
                 .map(({ key, name }) => ({ label: name, value: key }))
             : 'failed',
         )

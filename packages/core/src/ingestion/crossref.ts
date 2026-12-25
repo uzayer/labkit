@@ -28,8 +28,8 @@ function relationDois(relation: unknown, key: string): string[] {
 
 function stripJats(text: string): string {
   return text
-    .replace(/<\/?jats:[^>]+>/g, '')
-    .replace(/<\/?[a-z][^>]*>/gi, '')
+    .replace(/<\/?jats:[^<>]+>/g, '')
+    .replace(/<\/?[a-z][^<>]*>/gi, '')
     .trim()
 }
 

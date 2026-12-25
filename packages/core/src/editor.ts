@@ -11,6 +11,8 @@ import {
   UnderlineFeature,
 } from '@payloadcms/richtext-lexical'
 
+import { isSafeHref } from './utilities/validation'
+
 /** The root rich-text editor, which every richText field without its own editor inherits. */
 export const labkitEditor = () =>
   lexicalEditor({
@@ -40,6 +42,13 @@ export const labkitEditor = () =>
                 },
                 label: ({ t }) => t('fields:enterURL'),
                 required: true,
+                validate: (value: unknown) => {
+                  if (typeof value !== 'string' || !value.trim()) return 'This field is required.'
+                  return (
+                    isSafeHref(value.trim()) ||
+                    'Enter a valid https://, http://, mailto:, or relative / link.'
+                  )
+                },
               },
             ]
           },

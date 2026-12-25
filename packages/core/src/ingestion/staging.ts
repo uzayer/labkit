@@ -91,15 +91,31 @@ export async function stageOrcidCandidates(orcidId: string): Promise<StagedCandi
  * reverse-title-lookup here (that's a hydrate-time enrichment step, kept out
  * of staging to stay fast and network-light).
  */
+const MAX_BIBTEX_CHARS = 500_000
+const MAX_CITATION_CHARS = 200_000
+const MAX_STAGED_CANDIDATES = 500
+const VALID_DOI_PATTERN = /^10\.\d{4,9}\/[^\s"'<>?#]+$/i
+
+function safeNormalizedDoi(raw: string | undefined): string | undefined {
+  if (!raw) return undefined
+  const normalized = normalizeDoi(raw)
+  if (!VALID_DOI_PATTERN.test(normalized)) return undefined
+  if (normalized.split('/').some((segment) => segment === '.' || segment === '..')) return undefined
+  return normalized
+}
+
 export async function stageBibtexCandidates(bibtexText: string): Promise<StagedCandidate[]> {
+  if (bibtexText.length > MAX_BIBTEX_CHARS) {
+    throw new Error(`BibTeX input exceeds maximum size of ${MAX_BIBTEX_CHARS} characters.`)
+  }
   // The parser sentence-cases English titles by default, which lowercases
   // proper nouns ("bangladesh") that no other source will restore.
   const bib = parse(bibtexText, { sentenceCase: false })
 
   const seenKeys = new Map<string, number>()
-  const candidates = bib.entries.map((entry) => {
+  const candidates = bib.entries.slice(0, MAX_STAGED_CANDIDATES).map((entry) => {
     const rawDoi = typeof entry.fields.doi === 'string' ? entry.fields.doi.trim() : undefined
-    const doi = rawDoi ? normalizeDoi(rawDoi) : undefined
+    const doi = safeNormalizedDoi(rawDoi)
     const baseKey = `bibtex:${entry.key}`
     const seen = seenKeys.get(baseKey) ?? 0
     seenKeys.set(baseKey, seen + 1)
@@ -152,6 +168,9 @@ export async function stageBibtexCandidates(bibtexText: string): Promise<StagedC
  * stageBibtexCandidates).
  */
 export async function stageCitationCandidates(citationText: string): Promise<StagedCandidate[]> {
+  if (citationText.length > MAX_CITATION_CHARS) {
+    throw new Error(`Citation input exceeds maximum size of ${MAX_CITATION_CHARS} characters.`)
+  }
   let chunks = splitIntoChunks(citationText)
 
   if (process.env.GEMINI_API_KEY?.trim()) {
@@ -162,7 +181,7 @@ export async function stageCitationCandidates(citationText: string): Promise<Sta
     }
   }
 
-  return chunks.map((chunk, index) => {
+  return chunks.slice(0, MAX_STAGED_CANDIDATES).map((chunk, index) => {
     const sourceContext = chunk.length > 80 ? `${chunk.slice(0, 80)}…` : chunk
     const dois = extractDois(chunk)
     const raw: Record<string, unknown> = { chunk }

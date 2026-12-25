@@ -101,7 +101,7 @@ export function cleanText(raw: string): string {
     text = decoded
   }
   return text
-    .replace(/<\/?[a-z][^>]*>/gi, ' ')
+    .replace(/<\/?[a-z][^<>]*>/gi, ' ')
     .replace(/\s+/g, ' ')
     .trim()
 }

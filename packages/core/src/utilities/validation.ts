@@ -13,6 +13,24 @@ export function isValidUrl(url: string): boolean {
   }
 }
 
+/**
+ * True for links safe to place in an `<a href>`: http(s), mailto, in-page `#anchor`,
+ * or single-leading-slash relative paths (rejecting protocol-relative `//` and `/\`).
+ */
+export function isSafeHref(href: string): boolean {
+  const trimmed = href.trim()
+  if (!trimmed) return false
+  if (trimmed.startsWith('#')) return true
+  if (trimmed.startsWith('/')) return !trimmed.startsWith('//') && !trimmed.startsWith('/\\')
+  return isValidUrl(trimmed)
+}
+
+export function safeHref(href: string | null | undefined): string | undefined {
+  if (!href) return undefined
+  const trimmed = href.trim()
+  return isSafeHref(trimmed) ? trimmed : undefined
+}
+
 const SAFE_HTTP_PROTOCOLS = new Set(['http:', 'https:'])
 const ALLOWED_EMBED_HOSTS = new Set([
   'youtube.com',
@@ -82,11 +100,14 @@ export function getSafePresentationVideoSource(
   }
 
   const hostname = parsed.hostname.toLowerCase()
+  const YOUTUBE_ID_PATTERN = /^[a-zA-Z0-9_-]{11}$/
+
+  if (!ALLOWED_EMBED_HOSTS.has(hostname)) return null
 
   if (hostname === 'youtu.be') {
     const videoId = parsed.pathname.split('/').filter(Boolean)[0]
 
-    if (!videoId) return null
+    if (!videoId || !YOUTUBE_ID_PATTERN.test(videoId)) return null
 
     return {
       src: `https://www.youtube.com/embed/${videoId}`,
@@ -94,17 +115,23 @@ export function getSafePresentationVideoSource(
     }
   }
 
-  if (hostname.endsWith('youtube.com')) {
+  if (
+    hostname === 'youtube.com' ||
+    hostname === 'www.youtube.com' ||
+    hostname === 'm.youtube.com'
+  ) {
     if (parsed.pathname.startsWith('/embed/')) {
+      const videoId = parsed.pathname.slice('/embed/'.length).split('/')[0]
+      if (!videoId || !YOUTUBE_ID_PATTERN.test(videoId)) return null
       return {
-        src: parsed.toString(),
+        src: `https://www.youtube.com/embed/${videoId}`,
         type: 'embed',
       }
     }
 
     const videoId = parsed.searchParams.get('v')
 
-    if (!videoId) return null
+    if (!videoId || !YOUTUBE_ID_PATTERN.test(videoId)) return null
 
     return {
       src: `https://www.youtube.com/embed/${videoId}`,
@@ -113,13 +140,15 @@ export function getSafePresentationVideoSource(
   }
 
   if (hostname === 'player.vimeo.com') {
+    const match = parsed.pathname.match(/^\/video\/(\d+)$/)
+    if (!match) return null
     return {
-      src: parsed.toString(),
+      src: `https://player.vimeo.com/video/${match[1]}`,
       type: 'embed',
     }
   }
 
-  if (hostname.endsWith('vimeo.com')) {
+  if (hostname === 'vimeo.com' || hostname === 'www.vimeo.com') {
     const videoId = parsed.pathname.split('/').filter(Boolean)[0]
 
     if (!videoId || !/^\d+$/.test(videoId)) return null

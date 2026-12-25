@@ -1,4 +1,4 @@
-import { isAdminHidden, authenticated } from '../../../access'
+import { isAdmin, isAdminHidden } from '../../../access'
 import type { GlobalConfig } from 'payload'
 
 import { revalidateHeader } from './hooks/revalidateHeader'
@@ -11,7 +11,7 @@ export const Header: GlobalConfig = {
   slug: 'header',
   access: {
     read: () => true,
-    update: authenticated,
+    update: isAdmin,
   },
   admin: {
     group: false,

@@ -193,10 +193,14 @@ export async function fetchJsonWithRetry(
           // letting `.json()` reject: this helper is the shared path for every
           // source, and a throw here kills the whole run.
           const contentType = response.headers.get('content-type') ?? ''
-          if (!contentType.toLowerCase().includes('json')) return { done: true, value: null }
+          if (!contentType.toLowerCase().includes('json')) {
+            await response.body?.cancel().catch(() => {})
+            return { done: true, value: null }
+          }
           try {
             const declaredLength = Number(response.headers.get('content-length'))
             if (Number.isFinite(declaredLength) && declaredLength > MAX_JSON_BYTES) {
+              await response.body?.cancel().catch(() => {})
               return { done: true, value: null }
             }
             const text = await response.text()
@@ -209,6 +213,7 @@ export async function fetchJsonWithRetry(
             return { done: true, value: null }
           }
         }
+        await response.body?.cancel().catch(() => {})
         if (response.status === 404 || response.status === 410) {
           store(null)
           return { done: true, value: null }

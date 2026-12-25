@@ -25,9 +25,11 @@ const lookup = (path: string, handler: (req: PayloadRequest) => Promise<Response
 
 const refuse = (error: string, status: 400 | 404 | 502) => Response.json({ error }, { status })
 
+const boundInput = (value: unknown, max = 500) => String(value ?? '').slice(0, max)
+
 /** Backs the ORCID box on a new person (admin/AddByOrcid.tsx). */
 const fromOrcid = lookup('/labkit/team/from-orcid', async (req) => {
-  const result = await lookupOrcid(req, String(req.data?.orcid ?? ''))
+  const result = await lookupOrcid(req, boundInput(req.data?.orcid))
   if (result === 'invalid') {
     return refuse(
       'That isn’t an ORCID iD. Check the digits. It looks like 0000-0002-1825-0097.',
@@ -52,7 +54,7 @@ const addByDoi: Endpoint = {
       return Response.json({ error: 'You can’t add publications.' }, { status: 403 })
     }
     await addDataAndFileToRequest(req)
-    const result = await addPublicationByDoi(req.payload, String(req.data?.doi ?? ''))
+    const result = await addPublicationByDoi(req.payload, boundInput(req.data?.doi))
     if (result.status === 'invalid') {
       return Response.json(
         { error: 'That isn’t a DOI. It looks like 10.1145/3313831.3376778. Or type the title.' },
@@ -71,7 +73,7 @@ const addByDoi: Endpoint = {
 
 /** Backs the box on a new Organization once ROR's record is known (admin/AddByRor.tsx). */
 const fromRor = lookup('/labkit/organizations/from-ror', async (req) => {
-  const result = await lookupRor(req, String(req.data?.ror ?? ''))
+  const result = await lookupRor(req, boundInput(req.data?.ror))
   if (result === 'invalid') {
     return refuse('That isn’t a ROR link. It looks like https://ror.org/05wdbfp45.', 400)
   }
@@ -86,7 +88,7 @@ const fromRor = lookup('/labkit/organizations/from-ror', async (req) => {
 
 /** Backs the box on a new Organization when a name is typed (admin/AddByRor.tsx). */
 const searchByName = lookup('/labkit/organizations/search', async (req) => {
-  const name = String(req.data?.name ?? '').trim()
+  const name = boundInput(req.data?.name, 200).trim()
   if (!name) return refuse('Type the organization’s name.', 400)
   const organizations = await searchOrganizations(req, name)
   if (organizations === 'unreachable') {
@@ -97,7 +99,7 @@ const searchByName = lookup('/labkit/organizations/search', async (req) => {
 
 /** Backs the DOI box when there is no DOI to paste (admin/AddByDoi.tsx). */
 const searchByTitle = lookup('/labkit/publications/search', async (req) => {
-  const title = String(req.data?.title ?? '').trim()
+  const title = boundInput(req.data?.title, 300).trim()
   if (!title) return refuse('Type the paper’s title.', 400)
   return Response.json({ papers: await searchPapers(title) })
 })
