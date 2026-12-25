@@ -137,8 +137,8 @@ function createSite(records: SiteRecords) {
     })
 
   const authorsOf = (pub: Publication): Credit[] =>
-    [...(pub.authors ?? [])]
-      .sort((a, b) => (a.authorPosition ?? 0) - (b.authorPosition ?? 0))
+    (pub.authors ?? [])
+      .toSorted((a, b) => (a.authorPosition ?? 0) - (b.authorPosition ?? 0))
       .flatMap((a, i) => credit(a.id ?? String(i), a.teamMember, a.customAuthor ?? null) ?? [])
 
   const investigatorsOf = (grant: Grant) =>
@@ -166,7 +166,7 @@ function createSite(records: SiteRecords) {
   const avatarUrl = (value: Ref<Media>) => variantUrl(value, 'avatar')
 
   // Newest first; within a year, by date where known, then title.
-  const publications = [...records.publications].sort(
+  const publications = records.publications.toSorted(
     (a, b) =>
       b.year - a.year ||
       (b.publicationDate ?? '').localeCompare(a.publicationDate ?? '') ||

@@ -13,11 +13,11 @@ import './globals.css'
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist-sans' })
 
-// Display serif for page and section titles. SOFT rounds its terminals a little.
+// Display serif for page and section titles.
 const fraunces = Fraunces({
   subsets: ['latin'],
   variable: '--font-fraunces',
-  axes: ['SOFT', 'opsz'],
+  axes: ['opsz'],
 })
 
 // Pages are rendered once and cached (ISR) until the records they read change:
@@ -43,7 +43,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   const site = await getSite()
   return (
     <html lang="en" className={`${geist.variable} ${fraunces.variable}`}>
-      <body className="flex min-h-screen flex-col">
+      <body className="flex min-h-dvh flex-col">
         {/* First in the tab order, invisible until focused. tabIndex on <main>
             lets every browser move focus there, not just scroll. */}
         <a

@@ -7,7 +7,7 @@ import Turnstile from 'react-turnstile'
 const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
 
 const fieldClass =
-  'w-full rounded-md border border-border bg-background px-3 py-2 text-base placeholder:text-muted-foreground focus-visible:border-foreground md:text-sm'
+  'w-full rounded-md border border-input bg-background px-3 py-2 text-base placeholder:text-muted-foreground focus-visible:border-foreground user-invalid:border-destructive md:text-sm'
 
 /** The asterisk is for sighted readers; assistive tech hears `required`. */
 const RequiredMark = () => (
@@ -65,8 +65,6 @@ export function ContactForm({ formId, email }: { formId: string; email: string |
       if (!response.ok) throw new Error(`Contact form request failed: ${response.status}`)
       form.reset()
       setStatus({ kind: 'sent' })
-      setTurnstileToken('')
-      setTurnstileKey((key) => key + 1)
     } catch {
       setStatus({
         kind: 'error',
@@ -74,6 +72,9 @@ export function ContactForm({ formId, email }: { formId: string; email: string |
           ? `Something went wrong. Please try again, or email ${email}.`
           : 'Something went wrong. Please try again.',
       })
+    } finally {
+      setTurnstileToken('')
+      setTurnstileKey((key) => key + 1)
     }
   }
 
@@ -92,7 +93,14 @@ export function ContactForm({ formId, email }: { formId: string; email: string |
         <label htmlFor="contact-name" className="text-sm font-medium">
           Name <RequiredMark />
         </label>
-        <input id="contact-name" name="name" required autoComplete="name" className={fieldClass} />
+        <input
+          id="contact-name"
+          name="name"
+          required
+          autoComplete="name"
+          enterKeyHint="next"
+          className={fieldClass}
+        />
       </div>
       <div className="flex flex-col gap-2">
         <label htmlFor="contact-email" className="text-sm font-medium">
@@ -102,6 +110,11 @@ export function ContactForm({ formId, email }: { formId: string; email: string |
           id="contact-email"
           name="email"
           type="email"
+          inputMode="email"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="next"
           required
           autoComplete="email"
           className={fieldClass}
@@ -130,6 +143,15 @@ export function ContactForm({ formId, email }: { formId: string; email: string |
           refreshExpired="auto"
           onVerify={setTurnstileToken}
           onExpire={() => setTurnstileToken('')}
+          onError={() => {
+            setTurnstileToken('')
+            setStatus({
+              kind: 'error',
+              message:
+                'Verification check could not load. Please disable content blockers or email us directly.',
+            })
+          }}
+          onTimeout={() => setTurnstileToken('')}
         />
       )}
 
@@ -142,7 +164,8 @@ export function ContactForm({ formId, email }: { formId: string; email: string |
       <button
         type="submit"
         disabled={status.kind === 'sending'}
-        className="ease-snappy inline-flex w-fit items-center gap-2 rounded-full bg-foreground px-5 py-2.5 text-sm font-medium text-background transition-transform duration-150 active:scale-[0.97] disabled:opacity-70 motion-reduce:transition-none"
+        aria-busy={status.kind === 'sending'}
+        className="ease-snappy inline-flex w-fit items-center gap-2 rounded-full border border-transparent bg-foreground px-5 py-2.5 text-sm font-medium text-background transition-transform duration-150 active:scale-[0.97] disabled:opacity-70 motion-reduce:transition-none"
       >
         {status.kind === 'sending' ? (
           <>

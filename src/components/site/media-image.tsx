@@ -9,10 +9,12 @@ import { cn } from '@/utils'
 export function MediaImage({
   media,
   sizes,
+  priority = false,
   className,
 }: {
   media: Media
   sizes: string
+  priority?: boolean
   className?: string
 }) {
   const card = mediaVariant(media, 'card')
@@ -28,6 +30,9 @@ export function MediaImage({
       alt={media.alt ?? ''}
       width={media.width ?? undefined}
       height={media.height ?? undefined}
+      loading={priority ? 'eager' : 'lazy'}
+      fetchPriority={priority ? 'high' : undefined}
+      decoding="async"
       className={cn('w-full rounded-md', className)}
     />
   )

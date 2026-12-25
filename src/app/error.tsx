@@ -16,7 +16,7 @@ export default function Error({
   const showDebugDetails = process.env.NODE_ENV !== 'production'
 
   return (
-    <div className="container flex min-h-[60vh] max-w-3xl flex-col items-start justify-center gap-4 py-16">
+    <div className="container flex min-h-[60dvh] max-w-3xl flex-col items-start justify-center gap-4 py-16">
       <p className="text-sm font-medium tracking-[0.2em] text-muted-foreground uppercase">
         Something went wrong
       </p>
@@ -32,7 +32,7 @@ export default function Error({
       <button
         type="button"
         onClick={() => reset()}
-        className="rounded-md bg-primary px-4 py-2 text-primary-foreground"
+        className="rounded-md border border-transparent bg-foreground px-4 py-2 text-sm font-medium text-background"
       >
         Try again
       </button>

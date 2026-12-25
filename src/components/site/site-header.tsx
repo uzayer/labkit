@@ -24,13 +24,20 @@ export function mainNav(site: Site): NavItem[] {
 
 export function SiteHeader({ site }: { site: Site }) {
   const logo = site.logoUrl
+  const logoMedia = site.media(site.labInfo.logo)
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
       <div className="relative container flex h-16 items-center justify-between gap-6">
         <Link href="/" className="flex items-center gap-3 font-medium">
           {logo && (
             // The name beside it says who this is, so the logo's alt is empty.
-            <img src={logo} alt="" className="h-8 w-auto" />
+            <img
+              src={logo}
+              alt=""
+              width={logoMedia?.width ?? undefined}
+              height={logoMedia?.height ?? undefined}
+              className="h-8 w-auto"
+            />
           )}
           <span className="font-display text-xl">{site.labShortName}</span>
           <span className="sr-only">, home</span>

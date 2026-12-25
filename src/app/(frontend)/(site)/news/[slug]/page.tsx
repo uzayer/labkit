@@ -46,6 +46,7 @@ export default async function NewsItemPage({ params }: Props) {
         <MediaImage
           media={photo}
           sizes="(min-width: 48rem) 48rem, 100vw"
+          priority
           className="mt-8 max-w-3xl"
         />
       )}

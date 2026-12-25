@@ -8,14 +8,17 @@ export function PersonAvatar({
   name,
   photo,
   size = 'md',
+  priority = false,
   className,
 }: {
   name: string
   photo: string | null
   size?: 'md' | 'lg'
+  priority?: boolean
   className?: string
 }) {
   const box = size === 'lg' ? 'size-40 md:size-48 text-6xl' : 'size-14 text-xl'
+  const px = size === 'lg' ? 192 : 56
   if (photo) {
     return (
       // A plain <img>: Media URLs come from whichever storage the Lab uses,
@@ -23,7 +26,10 @@ export function PersonAvatar({
       <img
         src={photo}
         alt=""
-        loading="lazy"
+        width={px}
+        height={px}
+        loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : undefined}
         decoding="async"
         className={cn('shrink-0 rounded-md bg-muted object-cover', box, className)}
       />

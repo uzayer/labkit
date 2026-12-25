@@ -101,6 +101,7 @@ export default async function PersonPage({ params }: Props) {
           name={teamMemberName(person)}
           photo={site.avatarUrl(person.photo)}
           size="lg"
+          priority
         />
       </header>
 

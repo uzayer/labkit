@@ -1,7 +1,60 @@
+import type {
+  DefaultNodeTypes,
+  SerializedAutoLinkNode,
+  SerializedLinkNode,
+} from '@payloadcms/richtext-lexical'
 import type { SerializedEditorState } from '@payloadcms/richtext-lexical/lexical'
-import { RichText as LexicalRichText } from '@payloadcms/richtext-lexical/react'
+import {
+  type JSXConvertersFunction,
+  RichText as LexicalRichText,
+} from '@payloadcms/richtext-lexical/react'
 
+import { safeHref } from '@labkit/core/validation'
 import { cn } from '@/utils'
+
+function internalDocToHref(
+  linkNode: SerializedLinkNode | SerializedAutoLinkNode,
+): string | undefined {
+  const doc = linkNode.fields.doc
+  if (!doc || typeof doc.value !== 'object' || !doc.value || !('slug' in doc.value)) {
+    return undefined
+  }
+  const slug = typeof doc.value.slug === 'string' ? doc.value.slug : undefined
+  if (!slug) return undefined
+  if (doc.relationTo === 'projects') return `/projects/${slug}`
+  if (doc.relationTo === 'posts') return `/posts/${slug}`
+  return `/${slug}`
+}
+
+const jsxConverters: JSXConvertersFunction<DefaultNodeTypes> = ({ defaultConverters }) => {
+  const renderSafeLink = (
+    node: SerializedLinkNode | SerializedAutoLinkNode,
+    children: React.ReactNode[],
+  ) => {
+    const rawHref = node.fields.linkType === 'internal' ? internalDocToHref(node) : node.fields.url
+    const href = safeHref(rawHref)
+    if (!href) return <span>{children}</span>
+    const rel = node.fields.newTab ? 'noopener noreferrer' : undefined
+    const target = node.fields.newTab ? '_blank' : undefined
+    return (
+      <a href={href} rel={rel} target={target}>
+        {children}
+      </a>
+    )
+  }
+
+  return {
+    ...defaultConverters,
+    link: ({ node, nodesToJSX }) => renderSafeLink(node, nodesToJSX({ nodes: node.children })),
+    autolink: ({ node, nodesToJSX }) => renderSafeLink(node, nodesToJSX({ nodes: node.children })),
+    heading: ({ node, nodesToJSX }) => {
+      const children = nodesToJSX({ nodes: node.children })
+      // Pages already render a single <h1>; demote in-prose h1 to h2 to preserve heading outline.
+      const Tag = node.tag === 'h1' ? 'h2' : node.tag
+      return <Tag>{children}</Tag>
+    },
+  }
+}
 
 /**
  * A rich text field (a bio, the About page) set as prose. Renders nothing for
@@ -11,6 +64,7 @@ export function RichText({ data, className }: { data: unknown; className?: strin
   if (!hasContent(data)) return null
   return (
     <LexicalRichText
+      converters={jsxConverters}
       data={data as SerializedEditorState}
       className={cn(
         'prose max-w-prose prose-neutral md:prose-lg dark:prose-invert',

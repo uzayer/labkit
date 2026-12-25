@@ -3,7 +3,7 @@
 import { Menu, X } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { cn } from '@/utils'
 
@@ -19,7 +19,31 @@ export interface NavItem {
 export function SiteNav({ items }: { items: NavItem[] }) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLElement>(null)
   const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
+
+  useEffect(() => {
+    if (!open) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false)
+        buttonRef.current?.focus()
+      }
+    }
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null
+      if (!target) return
+      if (menuRef.current?.contains(target) || buttonRef.current?.contains(target)) return
+      setOpen(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('pointerdown', onPointerDown)
+    }
+  }, [open])
 
   const link = (item: NavItem, className: string) => (
     <Link
@@ -43,7 +67,7 @@ export function SiteNav({ items }: { items: NavItem[] }) {
             <li key={item.href}>
               {link(
                 item,
-                'underline-offset-[6px] aria-[current=page]:underline aria-[current=page]:decoration-brand',
+                'inline-block py-2 underline-offset-[6px] aria-[current=page]:underline aria-[current=page]:decoration-brand',
               )}
             </li>
           ))}
@@ -51,6 +75,7 @@ export function SiteNav({ items }: { items: NavItem[] }) {
       </nav>
 
       <button
+        ref={buttonRef}
         type="button"
         aria-expanded={open}
         aria-controls="mobile-menu"
@@ -62,8 +87,9 @@ export function SiteNav({ items }: { items: NavItem[] }) {
       </button>
 
       <nav
+        ref={menuRef}
         id="mobile-menu"
-        aria-label="Main"
+        aria-label="Mobile"
         hidden={!open}
         className="absolute inset-x-0 top-full border-b border-border bg-background lg:hidden"
       >

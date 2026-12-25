@@ -106,17 +106,23 @@ function searchFailure(): SearchResponse {
   }
 }
 
+const MAX_SEARCH_LIMIT = 50
+const MAX_QUERY_LENGTH = 200
+
 export async function search(query?: string, limit: number = 10): Promise<SearchResponse> {
+  const safeLimit = Math.min(Math.max(Math.trunc(Number(limit)) || 10, 1), MAX_SEARCH_LIMIT)
+  const boundedQuery = typeof query === 'string' ? query.trim().slice(0, MAX_QUERY_LENGTH) : ''
+
   try {
     // If no query, return recent items (initial results)
-    if (!query || query.trim().length === 0) {
+    if (boundedQuery.length === 0) {
       const payload = await getPayload({ config: configPromise })
 
       try {
         const recentResults = await payload.find({
           collection: 'search',
           overrideAccess: false,
-          limit: 5,
+          limit: Math.min(safeLimit, 5),
           sort: '-updatedAt',
         })
 
@@ -141,42 +147,28 @@ export async function search(query?: string, limit: number = 10): Promise<Search
       return searchFailure()
     }
 
-    // Try to get a count first to verify the collection is accessible
-    try {
-      await payload.find({
-        collection: 'search',
-        overrideAccess: false,
-        limit: 1,
-      })
-    } catch (testError) {
-      logSearchEvent('error', 'collection_access_failed', { error: testError })
-      return searchFailure()
-    }
-
     // Search in the search collection
-    // First, try a simple query on the title field
-    // If that works, we can expand to other fields
     let searchResults: PaginatedDocs<Search>
     try {
       searchResults = await payload.find({
         collection: 'search',
         overrideAccess: false,
-        limit: limit * 2, // Get more results to filter in memory
+        limit: Math.min(safeLimit * 2, MAX_SEARCH_LIMIT * 2),
         where: {
           or: [
             {
               title: {
-                contains: query,
+                contains: boundedQuery,
               },
             },
             {
               'meta.extractedText': {
-                contains: query,
+                contains: boundedQuery,
               },
             },
             {
               'meta.description': {
-                contains: query,
+                contains: boundedQuery,
               },
             },
           ],
@@ -188,7 +180,7 @@ export async function search(query?: string, limit: number = 10): Promise<Search
         throw queryError
       }
 
-      const fallbackLimit = getFallbackFetchLimit(limit)
+      const fallbackLimit = getFallbackFetchLimit(safeLimit)
       logSearchEvent('warn', 'using_in_memory_fallback', {
         fallbackLimit,
         queryError,
@@ -201,23 +193,23 @@ export async function search(query?: string, limit: number = 10): Promise<Search
         sort: ['-updatedAt'],
       })
 
-      const matchingDocs = allResults.docs.filter((doc) => matchesSearchQuery(doc, query))
+      const matchingDocs = allResults.docs.filter((doc) => matchesSearchQuery(doc, boundedQuery))
       searchResults = {
         ...allResults,
-        docs: matchingDocs.slice(0, limit),
+        docs: matchingDocs.slice(0, safeLimit),
         totalDocs: matchingDocs.length,
       }
     }
 
     // Transform results to include collection type and URL
-    const results: SearchResult[] = searchResults.docs.map(toSearchResult)
+    const results: SearchResult[] = searchResults.docs.slice(0, safeLimit).map(toSearchResult)
 
     return {
       results,
       totalDocs: searchResults.totalDocs,
     }
   } catch (error) {
-    logSearchEvent('error', 'search_failed', { error, limit })
+    logSearchEvent('error', 'search_failed', { error, limit: safeLimit })
     return searchFailure()
   }
 }

@@ -17,25 +17,73 @@ export default function GlobalError({
 
   return (
     <html lang="en">
-      <body className="bg-background text-foreground">
-        <main className="container flex min-h-screen max-w-3xl flex-col items-start justify-center gap-4 py-16">
-          <p className="text-sm font-medium tracking-[0.2em] text-muted-foreground uppercase">
+      <body
+        style={{
+          margin: 0,
+          fontFamily: 'system-ui, -apple-system, sans-serif',
+          backgroundColor: '#faf9f5',
+          color: '#1f1d1a',
+        }}
+      >
+        <main
+          style={{
+            maxWidth: '48rem',
+            minHeight: '100dvh',
+            margin: '0 auto',
+            padding: '4rem 1.5rem',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'flex-start',
+            justifyContent: 'center',
+            gap: '1rem',
+          }}
+        >
+          <p
+            style={{
+              fontSize: '0.875rem',
+              fontWeight: 500,
+              letterSpacing: '0.2em',
+              textTransform: 'uppercase',
+              color: '#6b665e',
+              margin: 0,
+            }}
+          >
             Application error
           </p>
-          <h1 className="text-3xl font-semibold">The app needs a fresh start.</h1>
-          <p className="max-w-2xl text-muted-foreground">
+          <h1 style={{ fontSize: '1.875rem', fontWeight: 600, margin: 0 }}>
+            The app needs a fresh start.
+          </h1>
+          <p style={{ maxWidth: '42rem', color: '#57534e', margin: 0 }}>
             Try again in a moment. If this keeps happening, an administrator should review the
             server logs.
           </p>
           {showDebugDetails ? (
-            <pre className="w-full overflow-x-auto rounded-lg bg-muted p-4 text-sm">
+            <pre
+              style={{
+                width: '100%',
+                overflowX: 'auto',
+                borderRadius: '0.5rem',
+                backgroundColor: '#f0eee8',
+                padding: '1rem',
+                fontSize: '0.875rem',
+              }}
+            >
               {error.message}
             </pre>
           ) : null}
           <button
             type="button"
             onClick={() => reset()}
-            className="rounded-md bg-primary px-4 py-2 text-primary-foreground"
+            style={{
+              borderRadius: '0.375rem',
+              border: '1px solid transparent',
+              backgroundColor: '#1f1d1a',
+              color: '#faf9f5',
+              padding: '0.5rem 1rem',
+              fontSize: '0.875rem',
+              fontWeight: 500,
+              cursor: 'pointer',
+            }}
           >
             Retry
           </button>

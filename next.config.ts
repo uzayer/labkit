@@ -28,6 +28,14 @@ const securityHeaders = [
     value: 'camera=(), microphone=(), geolocation=(), browsing-topics=()',
   },
   {
+    key: 'Cross-Origin-Opener-Policy',
+    value: 'same-origin-allow-popups',
+  },
+  {
+    key: 'Cross-Origin-Resource-Policy',
+    value: 'same-origin',
+  },
+  {
     key: 'Content-Security-Policy-Report-Only',
     value: [
       "default-src 'self'",
@@ -41,7 +49,7 @@ const securityHeaders = [
       "connect-src 'self' https: ws: wss:",
       "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:",
       "style-src 'self' 'unsafe-inline' https:",
-      "frame-src 'self' https://www.youtube.com https://youtube.com https://player.vimeo.com https://vimeo.com",
+      "frame-src 'self' https://challenges.cloudflare.com https://www.youtube.com https://youtube.com https://player.vimeo.com https://vimeo.com",
     ].join('; '),
   },
 ]
@@ -60,6 +68,7 @@ const nextConfig: NextConfig = {
     staticGenerationMinPagesPerWorker: 25,
   },
   images: {
+    formats: ['image/avif', 'image/webp'],
     qualities: [100, 90],
     remotePatterns: [
       (() => {
@@ -83,11 +92,13 @@ const nextConfig: NextConfig = {
         headers: [...securityHeaders],
       },
       {
-        // Self-hosted fonts carry a version in the file name (`.v1`), bumped on
-        // regeneration, so they can be cached for good. Without this, public/
-        // files go out with max-age=0 and every page revalidates them.
-        source: '/fonts/:path*',
-        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+        // Local/self-hosted uploads under public/media bypass Payload's getFile CSP;
+        // enforce a strict sandbox policy so uploaded SVGs or PDFs cannot execute scripts.
+        source: '/media/:path*',
+        headers: [
+          { key: 'Content-Security-Policy', value: "default-src 'none'; sandbox" },
+          { key: 'Cross-Origin-Resource-Policy', value: 'cross-origin' },
+        ],
       },
     ]
 

@@ -68,7 +68,7 @@ export default async function PublicationsPage({ searchParams }: Props) {
         </Section>
       ) : (
         <section className="container pb-12 md:pb-16">
-          <nav
+          <search
             aria-label="Filter publications"
             className="flex flex-col gap-4 border-t border-border pt-6"
           >
@@ -104,7 +104,7 @@ export default async function PublicationsPage({ searchParams }: Props) {
                 ]}
               />
             )}
-          </nav>
+          </search>
 
           {/* Announced, so a screen reader hears what a filter changed. */}
           <p role="status" className="mt-6 text-sm text-muted-foreground">

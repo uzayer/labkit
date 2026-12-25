@@ -40,6 +40,8 @@ export async function logout() {
     })
     return res
   } catch (error: unknown) {
-    throw new Error(`Logout failed: ${error instanceof Error ? error.message : 'Unknown error'}`)
+    throw new Error(`Logout failed: ${error instanceof Error ? error.message : 'Unknown error'}`, {
+      cause: error,
+    })
   }
 }

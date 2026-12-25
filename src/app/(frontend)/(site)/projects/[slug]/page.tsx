@@ -88,7 +88,12 @@ export default async function ProjectPage({ params }: Props) {
 
       {image?.url && (
         <div className="container pb-12">
-          <MediaImage media={image} sizes="(min-width: 64rem) 64rem, 100vw" className="max-w-5xl" />
+          <MediaImage
+            media={image}
+            sizes="(min-width: 64rem) 64rem, 100vw"
+            priority
+            className="max-w-5xl"
+          />
         </div>
       )}
 
