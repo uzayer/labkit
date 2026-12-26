@@ -95,7 +95,7 @@ const collectionTools = (slug: string): CollectionTools => {
     update: {
       access: allow('update'),
       description:
-        'Update one record, by ID. For a Media file, prefer uploadReference after getUploadInstructions, or base64 for small files.',
+        'Update one record by ID, or every record that matches a `where`. Before a `where` update, find the matches and get the user’s OK. For a Media file, prefer uploadReference after getUploadInstructions, or base64 for small files.',
     },
     ...(slug === 'media' && {
       findUnusedMedia: { ...findUnusedMediaTool, access: allow('delete') },
@@ -105,11 +105,11 @@ const collectionTools = (slug: string): CollectionTools => {
 }
 
 /**
- * The plugin's update and delete tools also take a `where`, which can match every record.
- * Claude gets one record per call, and can't delete a Media file that is still in use.
+ * The plugin's delete tool also takes a `where`, which can match every record, and a delete
+ * can't be undone. Claude deletes one record per call, and never a Media file still in use.
  * `overrideAccess` marks LabKit's own writes inside the same request.
  */
-const guardMcpWrites: CollectionBeforeOperationHook = async ({
+const guardMcpDeletes: CollectionBeforeOperationHook = async ({
   args,
   collection,
   operation,
@@ -117,12 +117,12 @@ const guardMcpWrites: CollectionBeforeOperationHook = async ({
   req,
 }) => {
   if (req.payloadAPI !== 'MCP' || overrideAccess) return args
-  if (operation !== 'update' && operation !== 'delete') return args
+  if (operation !== 'delete') return args
 
   const id = 'id' in args ? (args.id as number | string | undefined) : undefined
-  if (id === undefined) throw new APIError(`Pass an id: ${operation} one record at a time.`, 400)
+  if (id === undefined) throw new APIError('Pass an id: delete one record at a time.', 400)
 
-  if (operation === 'delete' && collection.slug === 'media') {
+  if (collection.slug === 'media') {
     const file = await req.payload.findByID({
       collection: 'media',
       id,
@@ -181,7 +181,7 @@ export const applyMcp = async (config: Config): Promise<Config> => {
             ...collection,
             hooks: {
               ...collection.hooks,
-              beforeOperation: [guardMcpWrites, ...(collection.hooks?.beforeOperation ?? [])],
+              beforeOperation: [guardMcpDeletes, ...(collection.hooks?.beforeOperation ?? [])],
             },
           }
         : collection,

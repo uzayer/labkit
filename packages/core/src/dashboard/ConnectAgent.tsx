@@ -131,13 +131,13 @@ const ASKS: Ask[] = [
 /** What mcp.ts allows, in an editor's words. Change all three together. */
 const SURPRISES = [
   'Bring back something it deleted.',
-  'Change many records in one step. It goes through them one by one.',
   'See or change users and roles, or switch features on and off.',
 ]
 const CAN = [
   'Find, add and edit news, publications, people, projects, awards, grants, research themes, venues and organizations.',
   'Edit the words on your home, About and Join Us pages.',
   'Add photos, and find the ones no record uses.',
+  'Change many records in one step, so ask it to show you the list first.',
   'Undo an edit, except to venues, organizations and photos.',
   'Delete records, one at a time.',
   'Keep a project as a draft. Everything else goes live when it’s saved.',
