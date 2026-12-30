@@ -265,4 +265,4 @@ LabKit originated from the [shadcnblocks Payload template](https://docs.shadcnbl
 
 ## License
 
-MIT, per `package.json`.
+[MIT](LICENSE).
