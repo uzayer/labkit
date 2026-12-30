@@ -32,12 +32,39 @@ describe('extractDois', () => {
     expect(extractDois('Version 10.4 of the report, pages 10/12')).toEqual([])
   })
 
-  // Known bug: the query or fragment of a pasted link is kept as part of the DOI,
-  // so the lookup asks Crossref for a DOI that doesn't exist.
-  test.failing('drops the query string and fragment of a pasted link', () => {
-    expect(extractDois('https://dl.acm.org/doi/10.1145/3544548.3580661?casa_token=abc')).toEqual([
-      '10.1145/3544548.3580661',
-    ])
+  test('drops the query string and fragment of a pasted link', () => {
+    for (const link of [
+      'https://dl.acm.org/doi/10.1145/3544548.3580661?casa_token=abc',
+      'https://dl.acm.org/doi/10.1145/3544548.3580661#abstract',
+      'dl.acm.org/doi/10.1145/3544548.3580661?a=b#abstract',
+      '(https://doi.org/10.1145/3544548.3580661?a=b).',
+      'https://example.org/article?id=10.1145/3544548.3580661&type=printable',
+    ]) {
+      expect(extractDois(link)).toEqual(['10.1145/3544548.3580661'])
+    }
+  })
+
+  test('keeps ? and # in a bare DOI, where they are legal', () => {
+    expect(extractDois('doi:10.1234/a?b#c')).toEqual(['10.1234/a?b#c'])
+  })
+
+  test('reads angle brackets in older DOIs, escaped or not', () => {
+    const doi = '10.1002/(SICI)1097-4679(199911)55:11<1359::AID-JCLP5>3.0.CO;2-1'
+    const escaped = doi.replace('<', '&lt;').replace('>', '&gt;')
+    expect(extractDois(`${doi}.`)).toEqual([doi])
+    expect(extractDois(`https://doi.org/${escaped}?a=b`)).toEqual([doi])
+    expect(extractDois(`<a href="https://doi.org/${escaped}">${escaped}</a>`)).toEqual([doi])
+  })
+
+  test('stops at an HTML tag after a DOI, escaped or not', () => {
+    for (const tag of ['</a>', '<br>2.0', '<o:p></o:p>', '&lt;/a&gt;']) {
+      expect(extractDois(`10.1145/3544548.3580661${tag} text`)).toEqual(['10.1145/3544548.3580661'])
+    }
+  })
+
+  test('rejects path traversal inside a link with a query string', () => {
+    expect(extractDois('https://doi.org/10.1145/../admin?a=b')).toEqual([])
+    expect(extractDois('https://doi.org/10.1145/..?a=b')).toEqual([])
   })
 })
 

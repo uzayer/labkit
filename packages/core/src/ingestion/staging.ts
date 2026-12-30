@@ -1,6 +1,6 @@
 import { parse, type Creator } from '@retorquere/bibtex-parser'
 
-import { extractDois } from './doi'
+import { decodeAngleBrackets, extractDois, parseDoiField } from './doi'
 import { segmentCitations } from './llm'
 import { normalizeDoi } from './normalize'
 import { fetchOrcidWorks } from './orcid'
@@ -94,14 +94,10 @@ export async function stageOrcidCandidates(orcidId: string): Promise<StagedCandi
 const MAX_BIBTEX_CHARS = 500_000
 const MAX_CITATION_CHARS = 200_000
 const MAX_STAGED_CANDIDATES = 500
-const VALID_DOI_PATTERN = /^10\.\d{4,9}\/[^\s"'<>?#]+$/i
 
 function safeNormalizedDoi(raw: string | undefined): string | undefined {
-  if (!raw) return undefined
-  const normalized = normalizeDoi(raw)
-  if (!VALID_DOI_PATTERN.test(normalized)) return undefined
-  if (normalized.split('/').some((segment) => segment === '.' || segment === '..')) return undefined
-  return normalized
+  const doi = raw ? parseDoiField(raw) : undefined
+  return doi ? normalizeDoi(doi) : undefined
 }
 
 export async function stageBibtexCandidates(bibtexText: string): Promise<StagedCandidate[]> {
@@ -171,13 +167,15 @@ export async function stageCitationCandidates(citationText: string): Promise<Sta
   if (citationText.length > MAX_CITATION_CHARS) {
     throw new Error(`Citation input exceeds maximum size of ${MAX_CITATION_CHARS} characters.`)
   }
-  let chunks = splitIntoChunks(citationText)
+  // Decoded before segmentation: llm.ts checks each DOI it finds against this text.
+  const text = decodeAngleBrackets(citationText)
+  let chunks = splitIntoChunks(text)
 
   if (process.env.GEMINI_API_KEY?.trim()) {
     try {
-      chunks = await segmentCitations(citationText)
+      chunks = await segmentCitations(text)
     } catch {
-      chunks = splitIntoChunks(citationText)
+      chunks = splitIntoChunks(text)
     }
   }
 
