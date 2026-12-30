@@ -43,6 +43,8 @@ const FUZZY_THRESHOLD = 0.85
  */
 export function matchTitle(query: string, candidates: TitleCandidate[]): TitleMatchResult {
   const normalizedQuery = normalizeTitle(query)
+  // An empty key equals, and is a prefix of, titles it has nothing to do with.
+  if (!normalizedQuery) return { candidate: null, method: 'none' }
 
   for (const candidate of candidates) {
     if (normalizeTitle(candidate.title) === normalizedQuery) {
@@ -53,8 +55,9 @@ export function matchTitle(query: string, candidates: TitleCandidate[]): TitleMa
   const prefixMatches = candidates.filter((candidate) => {
     const normalizedCandidate = normalizeTitle(candidate.title)
     return (
-      normalizedCandidate.startsWith(normalizedQuery) ||
-      normalizedQuery.startsWith(normalizedCandidate)
+      normalizedCandidate !== '' &&
+      (normalizedCandidate.startsWith(normalizedQuery) ||
+        normalizedQuery.startsWith(normalizedCandidate))
     )
   })
   if (prefixMatches.length === 1) {

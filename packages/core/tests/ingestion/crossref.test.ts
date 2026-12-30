@@ -87,4 +87,25 @@ describe('title and subtitle', () => {
       'Kotha Bondhu: Sign Language to Voice',
     )
   })
+
+  test('a subtitle in another script is kept, and not repeated', () => {
+    expect(titleOf('Foo', 'বাংলা ভাষা')).toBe('Foo: বাংলা ভাষা')
+    expect(titleOf('Foo: বাংলা ভাষা', 'বাংলা ভাষা')).toBe('Foo: বাংলা ভাষা')
+  })
+})
+
+test.each([
+  ['1-10', '1', '10'],
+  ['1–10', '1', '10'],
+  ['1--10', '1', '10'],
+  ['S188 - S190', 'S188', 'S190'],
+  ['e76934', 'e76934', undefined],
+  ['103-1-103-8', '103-1', '103-8'],
+  ['103-1–103-8', '103-1', '103-8'],
+  // Ambiguous: kept whole, not guessed at.
+  ['103-1-8', '103-1-8', undefined],
+  ['103-1-104-2', '103-1-104-2', undefined],
+])('pages %s', (page, start, end) => {
+  const fields = mapCrossrefToPublicationFields({ message: { page } })
+  expect([fields.pageStart, fields.pageEnd]).toEqual([start, end])
 })
