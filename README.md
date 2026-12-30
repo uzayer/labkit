@@ -168,6 +168,7 @@ bun run dev               # dev server (Turbopack)
 bun run build             # generate types + Next.js build
 bun run tsc               # type check
 bun run lint              # oxlint
+bun run test              # unit tests for the ingestion logic (bun test)
 bun run format            # oxfmt
 bun run generate:types    # regenerate src/payload-types.ts
 bun run backup            # consistent local SQLite backup; prints the file path
@@ -185,7 +186,7 @@ bun run payload -- run scripts/ingestion/probe-doi.ts <doi>...     # onboarding 
 bun run payload -- run scripts/ingestion/verify-jobs-queue.ts      # jobs-queue regression check
 ```
 
-There is no test framework. `verify-jobs-queue.ts` is the closest thing — 13 live checks against a throwaway SQLite database covering lock contention, stale-lease takeover, mid-run checkpoint visibility, and watchdog drain. Run it whenever you touch the job path.
+`bun run test` covers the pure ingestion logic: DOIs, names, titles, matching, version links and Crossref mapping, using recorded Crossref responses. The jobs queue needs a database, so `verify-jobs-queue.ts` checks it separately — 13 live checks against a throwaway SQLite database covering lock contention, stale-lease takeover, mid-run checkpoint visibility, and watchdog drain. Run it whenever you touch the job path.
 
 Note that `bun run tsc` does **not** cover `scripts/` — use `bun run tsc -- -p scripts/tsconfig.json` for those.
 
