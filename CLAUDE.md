@@ -19,15 +19,16 @@ LabKit is a PayloadCMS content platform for research lab websites. Each Lab's si
 
 ## Verifying changes
 
-There is no test framework. Run `bun run tsc` and `bun run lint`.
+Run `bun run tsc`, `bun run lint` and `bun run test`. CI runs all three plus `format:check` and a build on every pull request.
 
+- Tests use Bun's built-in runner and live in `packages/core/tests/`. They cover pure ingestion logic only: no database, network or mocks. `test.failing` marks a known bug: when you fix it, change it to `test`.
 - In a fresh worktree, run `bun run generate:importmap` and `bun run generate:types` first: both outputs are gitignored, and `tsc` fails without them.
 - Run `bun run payload migrate` on every throwaway DB copy before using it, and again after rebasing onto a main with new migrations.
 
 - `tsc` excludes `scripts/`. Check those with `bun run tsc -- -p scripts/tsconfig.json`.
 - When touching the ingestion job path, run `scripts/ingestion/verify-jobs-queue.ts` against a throwaway SQLite database.
 - Scripts run through `bun run payload -- run <script>`. That runner drops flags (pass the bare word `dry-run`, not `--dry-run`) and doesn't await floating promises (use top-level `await main()`).
-- Bun is only the package manager; Node runs everything. Never use `bun --bun`.
+- Bun is only the package manager and test runner; Node runs everything else. Never use `bun --bun`.
 
 ## Gotchas
 
