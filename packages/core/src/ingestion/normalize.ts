@@ -1,12 +1,28 @@
 export { formatSlug as slugify } from '../fields/slug/formatSlug'
 
+const NOT_TITLE_TEXT = /[^\p{L}\p{M}\p{N}_\s]/gu
+
+/**
+ * Key for comparing titles: case, punctuation and Unicode form are ignored,
+ * letters of every script are kept. Accents are kept too, so "Café" is not
+ * "Cafe". A title with no letters or numbers gives '', which never counts as
+ * a match: check for it before comparing keys.
+ */
 export function normalizeTitle(title: string): string {
-  return title
-    .toLowerCase()
-    .replace(/[“”"']/g, '')
-    .replace(/[^\w\s]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
+  return (
+    title
+      .toLowerCase()
+      // Joiners and variation selectors only change how a character is drawn
+      // (Bengali conjuncts are typed with and without them).
+      .replace(/[“”"'\u200c\u200d\p{Variation_Selector}]/gu, '')
+      // Before NFKC, which would turn "™" into the letters "TM".
+      .replace(NOT_TITLE_TEXT, ' ')
+      .normalize('NFKC')
+      // Again after it: "½" becomes "1⁄2".
+      .replace(NOT_TITLE_TEXT, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+  )
 }
 
 /** Strips the "https://orcid.org/" prefix ORCID/OpenAlex/Crossref all wrap the bare ID in. */
@@ -115,10 +131,12 @@ export function normalizeVenueName(raw: string): string {
   return (
     cleanText(raw) // Crossref container-titles carry escaped entities ("Information &amp; Communication")
       .toLowerCase()
+      .normalize('NFC')
       // "Information & Communication" and "Information and Communication" are the same venue.
       .replace(/&/g, ' and ')
       // Punctuation varies across years and sources ("SIGCAS/SIGCHI", "Electronics, and Vision (ICIEV)").
-      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+      // Combining marks stay: they are Bengali's vowel signs.
+      .replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ')
       // Per-edition years ("the 2023 CHI Conference") name one edition, not a different venue.
       .replace(/\b\d{4}\b/g, ' ')
       // Numeric edition ordinals ("13th International Conference ...") — word ordinals are out of scope.

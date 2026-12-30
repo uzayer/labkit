@@ -39,11 +39,23 @@ describe('matchTitle', () => {
     expect(matchTitle('HCI Across Oceans: Local Solidarity', publications).candidate).toBeNull()
   })
 
-  // Known bug: normalizeTitle drops every non-Latin letter, so two unrelated
-  // Bengali titles both become '' and count as an exact match.
-  test.failing('does not match two different Bengali titles', () => {
+  test('does not match two different Bengali titles', () => {
     const other = { id: 'other', title: 'নিরাপদ সড়ক' }
     expect(matchTitle('বাংলা ভাষা', [other]).candidate).toBeNull()
+  })
+
+  test('matches the same Bengali title despite punctuation', () => {
+    const bengali = { id: 'bengali', title: 'বাংলা ভাষা: একটি সমীক্ষা' }
+    expect(matchTitle('বাংলা ভাষা - একটি সমীক্ষা', [bengali]).method).toBe('exact')
+  })
+
+  test('a title with no letters or numbers matches nothing', () => {
+    const symbols = { id: 'symbols', title: '???' }
+    expect(matchTitle('!!!', [symbols, solidarity])).toEqual({ candidate: null, method: 'none' })
+    expect(matchTitle('HCI Across Borders: Towards Global Solidarity', [symbols])).toEqual({
+      candidate: null,
+      method: 'none',
+    })
   })
 })
 

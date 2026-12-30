@@ -17,6 +17,41 @@ test('titles compare equal across case, punctuation and quote style', () => {
   )
 })
 
+describe('normalizeTitle across scripts', () => {
+  test.each([
+    [
+      'HCI Across Borders: Towards Global Solidarity',
+      'hci across borders towards global solidarity',
+    ],
+    ['“AM I Safe?”  Looking at Data-Privacy', 'am i safe looking at data privacy'],
+    ["Users' snake_case & C++ (2nd ed.)", 'users snake_case c 2nd ed'],
+    ['Women’s Safety™', 'women s safety'],
+  ])('the key of an unaccented Latin title is unchanged: %s', (title, key) => {
+    expect(normalizeTitle(title)).toBe(key)
+  })
+
+  test('accented letters are kept, whichever Unicode form they arrive in', () => {
+    const composed = 'Étude à São Paulo'.normalize('NFC')
+    expect(normalizeTitle(composed)).toBe('étude à são paulo'.normalize('NFC'))
+    expect(normalizeTitle(composed.normalize('NFD'))).toBe(normalizeTitle(composed))
+    expect(normalizeTitle('ÉTUDE À SÃO PAULO')).toBe(normalizeTitle(composed))
+    expect(normalizeTitle('Café')).not.toBe(normalizeTitle('Cafè'))
+  })
+
+  test('Bengali vowel signs and conjuncts are kept, and joiners ignored', () => {
+    expect(normalizeTitle('কি')).not.toBe(normalizeTitle('কু'))
+    expect(normalizeTitle('বিশ্ববিদ্যালয়'.normalize('NFD'))).toBe(
+      normalizeTitle('বিশ্ববিদ্যালয়'.normalize('NFC')),
+    )
+    expect(normalizeTitle('র\u200d্যাব')).toBe(normalizeTitle('র্যাব'))
+  })
+
+  test('compatibility forms match their plain spelling, and emoji leave nothing behind', () => {
+    expect(normalizeTitle('CO₂ eﬀects')).toBe('co2 effects')
+    expect(normalizeTitle('Health ❤️')).toBe('health')
+  })
+})
+
 test('cleanText decodes repeatedly escaped entities, then strips the tags they hid', () => {
   expect(cleanText('Information &amp;amp; Communication')).toBe('Information & Communication')
   expect(cleanText('CO&lt;sub&gt;2&lt;/sub&gt; levels')).toBe('CO 2 levels')
@@ -33,6 +68,10 @@ describe('normalizeVenueName', () => {
     expect(normalizeVenueName('13th International Conference on ICT')).toBe(
       normalizeVenueName('International Conference on ICT'),
     )
+  })
+
+  test('keeps Bengali venues that differ only in vowel signs apart', () => {
+    expect(normalizeVenueName('বাংলা')).not.toBe(normalizeVenueName('বিংলে'))
   })
 
   test('keeps Extended Abstracts apart from the main conference', () => {

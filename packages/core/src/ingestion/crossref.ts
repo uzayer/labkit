@@ -46,6 +46,26 @@ function yearFromDateParts(dateParts?: { 'date-parts'?: number[][] }): number | 
   return dateParts?.['date-parts']?.[0]?.[0]
 }
 
+/**
+ * Splits Crossref's `page`. Page numbers can hold hyphens themselves (ACL's
+ * "103-1-103-8" is 103-1 to 103-8), so a string with several hyphens is split
+ * only where both halves share everything but their last part. Anything else
+ * ("103-1-8") is ambiguous and stays whole in `start`.
+ */
+function splitPages(raw: string): { start?: string; end?: string } {
+  const page = raw.trim()
+  // One en/em dash (or "--") is the range separator, whatever hyphens surround it.
+  const dashed = page.split(/[–—]|--/)
+  const parts = dashed.length === 2 ? dashed : page.split(/[-‐‑–—]/)
+  const half = parts.length / 2
+  const start = parts.slice(0, half).map((part) => part.trim())
+  const end = parts.slice(half).map((part) => part.trim())
+  const isRange =
+    Number.isInteger(half) && start.slice(0, -1).every((part, index) => part === end[index])
+  if (!isRange) return { start: page || undefined }
+  return { start: start.join('-') || undefined, end: end.join('-') || undefined }
+}
+
 export interface CrossrefAuthor {
   given?: string
   family?: string
@@ -97,9 +117,9 @@ export function mapCrossrefToPublicationFields(json: unknown): CrossrefPublicati
     fields.issue = message.issue
   }
   if (typeof message.page === 'string') {
-    const [start, end] = message.page.split('-')
-    fields.pageStart = start?.trim()
-    if (end) fields.pageEnd = end.trim()
+    const { start, end } = splitPages(message.page)
+    if (start) fields.pageStart = start
+    if (end) fields.pageEnd = end
   }
   if (typeof message.publisher === 'string') {
     fields.publisher = message.publisher

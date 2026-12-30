@@ -205,7 +205,11 @@ const Publications: CollectionConfig = {
           },
           validate: (value: unknown) =>
             !value ||
-            (typeof value === 'string' && /^10\.\d{4,9}\/[-._;()/:A-Z0-9]+$/i.test(value)) ||
+            // `<…>` only as older SICI-based DOIs write it: 55:11<1359::AID-JCLP5>3.0.CO;2-1.
+            (typeof value === 'string' &&
+              /^10\.\d{4,9}\/(?:[-._;()/:A-Z0-9]|<[-._;():A-Z0-9]*>(?=\d\.\d\.[A-Z]{2};))+$/i.test(
+                value,
+              )) ||
             'That isn’t a DOI. It starts with 10. and has a slash, like 10.1145/3313831.3376778.',
         },
         {
