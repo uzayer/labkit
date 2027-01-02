@@ -119,7 +119,8 @@ export async function loadSiteRecords(): Promise<SiteRecords> {
   return {
     labInfo,
     features,
-    team: team.docs,
+    // Here, not in the query: SQLite sorts people without a place first.
+    team: team.docs.toSorted((a, b) => (a.seniority ?? Infinity) - (b.seniority ?? Infinity) || 0),
     teamRoles: teamRoles.docs,
     publications: publications.docs,
     venues: venues.docs,

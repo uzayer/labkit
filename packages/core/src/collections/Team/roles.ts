@@ -48,7 +48,7 @@ export const DEFAULT_TEAM_ROLES: {
 /** Roles LabKit itself sets or checks, so they can be renamed but not deleted or regrouped. */
 export const BUILT_IN_ROLES: Record<string, string> = {
   alumni: 'LabKit uses it to tell who has left.',
-  director: 'Setup gives it to the lab’s PI.',
+  director: 'Setup gives it to the lab’s PI, and only one person can have it.',
   'external-collaborator': 'Imports give it to co-authors.',
 }
 

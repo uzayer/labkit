@@ -331,6 +331,18 @@ const Team: CollectionConfig = {
       admin: { position: 'sidebar' },
     },
     {
+      name: 'seniority',
+      label: 'Place in their group',
+      type: 'number',
+      min: 1,
+      admin: {
+        description:
+          '1 is listed first. People can share a number. Anyone without one comes after those who have one.',
+        position: 'sidebar',
+        step: 1,
+      },
+    },
+    {
       name: 'onLeave',
       type: 'select',
       options: [

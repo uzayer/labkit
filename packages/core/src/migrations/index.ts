@@ -10,6 +10,7 @@ import * as migration_20261218_121626_sessions_and_media_originals from './20261
 import * as migration_20261218_134050_version_history from './20261218_134050_version_history'
 import * as migration_20261218_221341_missing_for_good from './20261218_221341_missing_for_good'
 import * as migration_20261220_145856_person_titles_and_roles from './20261220_145856_person_titles_and_roles'
+import * as migration_20270102_073638_team_seniority from './20270102_073638_team_seniority'
 
 export const migrations = [
   {
@@ -71,5 +72,10 @@ export const migrations = [
     up: migration_20261220_145856_person_titles_and_roles.up,
     down: migration_20261220_145856_person_titles_and_roles.down,
     name: '20261220_145856_person_titles_and_roles',
+  },
+  {
+    up: migration_20270102_073638_team_seniority.up,
+    down: migration_20270102_073638_team_seniority.down,
+    name: '20270102_073638_team_seniority',
   },
 ]
